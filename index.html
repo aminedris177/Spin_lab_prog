@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبات الخيوط</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0d4a52">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:#0d4a52;color:#fff;font:17px/1.5 "Segoe UI",Tahoma,Arial,sans-serif;display:grid;place-items:center;padding:20px}
+main{width:100%;max-width:460px;display:grid;gap:16px}
+header{text-align:center;margin-bottom:8px}
+header svg{width:110px;height:118px}
+h1{margin:8px 0 0;font-size:32px;line-height:1.3}
+header p{margin:2px 0 0;font-weight:600;color:#ffcf8f}
+a{display:block;padding:18px 20px;border-radius:16px;background:#fff;color:#0b2f35;text-decoration:none}
+a b{display:block;font-size:20px}a span{font-size:15px;color:#3d5a5f}
+button{min-height:54px;border:0;border-radius:14px;background:#f2a03d;color:#07343a;font:700 18px "Segoe UI",Tahoma,Arial,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid #ffcf8f;outline-offset:2px}
+#how{margin:0;text-align:center;font-size:15px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 50 54" aria-hidden="true"><path d="M17 3h16l10 42H7z" fill="#f2a03d"/><path d="M15 11l20 5M13 19l24 6M11 27l28 7M9 35l32 8M35 9L14 16M37 18l-26 9M39 28L9 38M41 37L15 45" stroke="#0d4a52" stroke-width="1.6" fill="none"/><path d="M4 45h42v6H4z" fill="#fff"/></svg><h1>حاسبات الخيوط</h1><p>إعداد المهندس أمين إدريس</p></header>
+<a href="yarn/"><b>نمرة الخيط وتحليل التشتت</b><span>تحليل كامل لـ 25 قراءة، أو عينة سجاد</span></a>
+<a href="projectina/"><b>قراءات البروجكتينا</b><span>تحويل القراءة إلى دنير وميكرون</span></a>
+<button id="install" hidden>تثبيت التطبيق</button>
+<p id="how" hidden>للتثبيت: افتح قايمة المتصفح واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>
+</main>
+<script>
+const b = document.getElementById('install'), how = document.getElementById('how');
+let ask;
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+how.hidden = !!installed;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; how.hidden = true; });
+b.onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; b.hidden = true; };
+addEventListener('appinstalled', () => { b.hidden = how.hidden = true; });
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
