@@ -32,6 +32,7 @@ input.sus{background:#ffe9c4;border-color:#b56a00}
 .seg button{padding:0 4px}
 .seg [aria-pressed=true]{background:#0d4a52;color:#fff}
 .top{align-items:end}.top .all{grid-column:1/-1}.lb{display:block;font-weight:600;font-size:14px}
+.lim{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px}
 .cnt{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:6px}
 select{width:100%;height:46px;border:1.5px solid #7fa3a8;border-radius:8px;background:#f1f7f7;color:#0b2f35;font:600 15px "Segoe UI",Tahoma,Arial,sans-serif;padding:0 4px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -59,6 +60,7 @@ canvas{display:block;width:100%}
 #hdr{margin-top:12px;border:1.5px solid #7fa3a8;border-radius:9px;padding:0 12px}
 #hdr summary{min-height:44px;padding:9px 0;font-weight:600;cursor:pointer}
 #hdr>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding-bottom:12px}
+#judge{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:15px;background:#d5eedd}#judge.no{background:#f7c4c4}#judge b{display:block;font-size:19px}#judge small{display:block;font-size:14px;margin-bottom:4px}@media(min-width:600px){.lim{grid-template-columns:minmax(0,1fr) 100px 100px}}
 #flags label{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;margin-bottom:6px;border-radius:9px;background:#fbe9e9;font-size:15px}
 #flags label.s{background:#fff1d9}
 #flags input{width:24px;height:24px;flex:none;accent-color:#c4161c}
@@ -89,6 +91,7 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px}
     <div class="all"><span class="lb" id="mL">نوع الخيط وطريقة الاختبار</span><div class="seg" id="method" role="group" aria-labelledby="mL"><button data-v="retwist">سنجل (فك وبرم)</button><button data-v="direct">مزوي (فك فقط)</button></div><p class="note" id="mNote"></p></div>
     <div><span class="lb" id="dL">اتجاه البرم</span><div class="seg" id="dir" role="group" aria-labelledby="dL"><button data-v="Z">Z</button><button data-v="S">S</button></div></div>
     <div><label for="count">نمرة الخيط</label><div class="cnt"><input id="count" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="اختياري"><select id="cu" aria-label="وحدة نمرة الخيط"></select></div></div>
+    <div class="all lim"><div><label for="tg">البرم المطلوب</label><div class="cnt"><input id="tg" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="اختياري"><select id="tu" aria-label="وحدة القيمة المطلوبة"></select></div></div><div><label for="tol">السماحية ±%</label><input id="tol" inputmode="decimal" autocomplete="off" dir="ltr"></div><div><label for="mcv">أقصى CV%</label><input id="mcv" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="اختياري"></div></div>
   </div>
   <div class="grid" id="grid"></div>
   <p id="msg" role="status"></p>
@@ -107,7 +110,7 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px}
   </div></details>
 </section>
 <div id="res" hidden>
-<section class="wide"><h2 id="hCount">البرم</h2><div class="cards" id="cards"></div>
+<section class="wide"><h2 id="hCount">البرم</h2><div id="judge" role="status" hidden></div><div class="cards" id="cards"></div>
 <p class="note" id="tfHint">اكتب نمرة الخيط لحساب معامل البرم.</p>
 <p class="note" id="chipsL">وحدة البرم للرسم والجداول والتقرير:</p><div class="chips" id="chips"></div></section>
 <section><h2>القراءات المطلوب استبعادها</h2><div id="flags"></div></section>
@@ -228,6 +231,7 @@ function num(x) {
   const a = Math.abs(x);
   return a < 1e-15 ? '0' : a < 1e-4 ? x.toExponential(2) : x.toFixed(a >= 1000 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : a >= .1 ? 4 : a >= .001 ? 5 : 6);
 }
+const pText = (p, d) => p < .001 ? 'p < 0.001' : 'p = ' + p.toFixed(d);
 const pct = x => isFinite(x) ? x.toFixed(2) + '%' : '-';
 const L2 = s => '\u2066' + s + '\u2069';            // keep numbers left-to-right inside Arabic text
 const where = i => `عينة ${Math.floor(i / R) + 1}، قراءة ${i % R + 1}`;
@@ -235,15 +239,16 @@ const where = i => `عينة ${Math.floor(i / R) + 1}، قراءة ${i % R + 1}`
 /* ---------- state ---------- */
 const KEY = 'yarn-twist-25';
 const DEF_LEN = '50';                                      // default length on the tester in cm
-const blank = () => ({ len: DEF_LEN, lot: '', w: Array(N).fill(''), ov: {}, method: 'direct', dir: 'Z', count: '', cu: 'tex' });
+const blank = () => ({ len: DEF_LEN, lot: '', w: Array(N).fill(''), ov: {}, method: 'direct', dir: 'Z', count: '', cu: 'tex', tg: '', tu: 'TPM', tol: '5', mcv: '' });
 let st = blank(), prev = null, unit = 0, A = null, hits = [];
 try {
   const o = JSON.parse(localStorage.getItem(KEY));
   if (o && Array.isArray(o.w) && o.w.length === N && o.w.every(x => typeof x === 'string')) {
-    for (const k of ['len', 'lot', 'count']) if (typeof o[k] === 'string') st[k] = o[k];
+    for (const k of ['len', 'lot', 'count', 'tg', 'tol', 'mcv']) if (typeof o[k] === 'string') st[k] = o[k];
     if (METHODS[o.method]) st.method = o.method;
     if (o.dir === 'S') st.dir = 'S';
     if (COUNTS[o.cu]) st.cu = o.cu;
+    if (UNITS.slice(0, RAW).some(u => u.en === o.tu)) st.tu = o.tu;
     if (o.ov && typeof o.ov === 'object') st.ov = o.ov;
     st.w = o.w;
   }
@@ -267,6 +272,7 @@ for (const k in HF) {
 $('grid').innerHTML = '<b></b>' + [1, 2, 3, 4, 5].map(i => `<b>قراءة ${i}</b>`).join('') + Array.from({ length: G }, (_, g) => `<b>عينة ${g + 1}</b>` +
   Array.from({ length: R }, (_, k) => `<input id="w${g * R + k}" inputmode="decimal" autocomplete="off" aria-label="عدد لفات عينة ${g + 1} قراءة ${k + 1}">`).join('')).join('');
 $('cu').innerHTML = Object.keys(COUNTS).map(k => `<option>${k}</option>`).join('');
+$('tu').innerHTML = UNITS.slice(0, RAW).map(u => `<option>${u.en}</option>`).join('');
 $('chips').innerHTML = UNITS.map((u, i) => `<button data-u="${i}">${u.en}</button>`).join('');
 
 // Reading to turns per metre in words: 50 cm gives x 1 for single yarn and x 2 for plied yarn.
@@ -276,7 +282,7 @@ function press() {
 }
 function fill() {
   press();
-  for (const k of ['len', 'lot', 'count', 'cu']) $(k).value = st[k];
+  for (const k of ['len', 'lot', 'count', 'cu', 'tg', 'tu', 'tol', 'mcv']) $(k).value = st[k];
   st.w.forEach((v, i) => $('w' + i).value = v);
 }
 
@@ -297,6 +303,25 @@ function analyse() {
   return { L, len: clean(st.len) + ' cm', tex, tf: tex ? factors(fin[0].count, tex) : [], pts, ws, flags, ex, kept, kw, groups, all: UNITS.map(u => describe(ws, L, u)), fin, av: anova(groups) };
 }
 const turns = w => L2(w) + ' لفة';
+// Acceptance limits: the mean against the target the user typed, in the target's own unit, and the CV against the
+// optional maximum. Judged after exclusion, and once more before it when readings are excluded. Null when not set.
+const badTol = () => { const p = parse(st.tol); return !p || p >= 100; };
+function verdict(a) {
+  const t = parse(st.tg), p = parse(st.tol), max = parse(st.mcv);
+  if (!t || badTol() || st.mcv.trim() && !max) return null;
+  const i = Math.max(0, UNITS.findIndex(u => u.en === st.tu)), lo = t * (1 - p / 100), hi = t * (1 + p / 100);
+  const judge = ({ count: v, cv }) => {
+    const inside = v >= lo - t * 1e-9 && v <= hi + t * 1e-9, high = !!max && cv > max + 1e-9;
+    return { ok: inside && !high, inside, high, cv: high && +cv.toFixed(2) <= max ? cv.toFixed(4) + '%' : pct(cv) };
+  };
+  const f = judge(a.fin[i]), b = judge(a.all[i]), v = a.fin[i].count, r = (v / t - 1) * 100, d = Math.abs(r) < .005 ? 0 : r, n = a.ex.size;
+  const word = x => x.ok ? 'مقبولة' : 'مرفوضة', notes = [];
+  if (n) notes.push(`القراءات المستبعدة: ${n}. قبل الاستبعاد: ${word(b)}${b.high ? ` (${L2('CV ' + b.cv)})` : ''}.`);
+  if (f.high) notes.push(`سبب الرفض: ${f.inside ? '' : 'المتوسط خارج الحدود، و'}${L2('CV ' + f.cv)} أعلى من ${L2(max + '%')}.`);
+  if (max && !isFinite(a.fin[i].cv)) notes.push(`لا يمكن حساب ${L2('CV')} من قراءة واحدة، فالحكم على المتوسط فقط.`);
+  return { ok: f.ok, word: word(f) + (n ? ' بعد الاستبعاد' : ''), notes, max: max && max + '%', cv: f.cv,
+    target: clean(st.tg) + ' ' + UNITS[i].en, tol: '±' + p + '%', lo, hi, v, dev: (d > 0 ? '+' : '') + pct(d) };
+}
 function findings(a) {
   const f = a.fin, b = a.all, U = UNITS[unit], o = [], strong = a.flags.filter(x => x.strong), sus = a.flags.filter(x => !x.strong);
   o.push(`متوسط البرم النهائي من ${f[0].n === 1 ? 'قراءة واحدة' : f[0].n === 2 ? 'قراءتين' : f[0].n + (f[0].n < 11 ? ' قراءات' : ' قراءة')}: ${[0, 1, 2].map(i => L2(num(f[i].count) + ' ' + UNITS[i].en)).join('، ')}، اتجاه ${L2(st.dir)}.`);
@@ -312,8 +337,8 @@ function findings(a) {
   if (a.av) {
     const m = a.groups.map((g, i) => ({ i, m: g.length ? mean(g) : NaN })).filter(x => x.m).sort((x, y) => x.m - y.m), lo = m[0], hi = m.at(-1);
     o.push(a.av.p < ALPHA
-      ? `يوجد فرق معنوي بين متوسطات العينات الخمس (${L2('p = ' + (a.av.p < .001 ? '< 0.001' : a.av.p.toFixed(3)))}): الأعلى برما عينة ${hi.i + 1} والأقل برما عينة ${lo.i + 1}، والفرق بينهما ${L2(pct((hi.m / lo.m - 1) * 100))}. راجع مصدر العينتين.`
-      : `الفروق بين متوسطات العينات الخمس في حدود التشتت العادي (${L2('p = ' + a.av.p.toFixed(3))}).`);
+      ? `يوجد فرق معنوي بين متوسطات العينات الخمس (${L2(pText(a.av.p, 3))}): الأعلى برما عينة ${hi.i + 1} والأقل برما عينة ${lo.i + 1}، والفرق بينهما ${L2(pct((hi.m / lo.m - 1) * 100))}. راجع مصدر العينتين.`
+      : `الفروق بين متوسطات العينات الخمس في حدود التشتت العادي (${L2(pText(a.av.p, 3))}).`);
   }
   if (strong.length > 2) o.push('عدد القراءات الشاذة كبير. الأفضل إعادة الاختبار بدلا من الاعتماد على الاستبعاد.');
   if (a.pts.length < N) o.push(`التقرير مبني على ${a.pts.length} قراءة فقط من ${N}.`);
@@ -332,7 +357,7 @@ const sampRows = a => a.groups.map((g, i) => {
   return [i + 1, d.n, num(d.count), num(d.sd), pct(d.cv), num(d.min), num(d.max)];
 });
 const SAMPH = ['العينة', 'العدد', 'المتوسط', 'SD', 'CV%', 'أقل', 'أعلى'];
-const aovText = a => a.av ? `تحليل التباين: ${L2(`F(${a.av.d1}, ${a.av.d2}) = ${a.av.F.toFixed(2)}`)}، ${L2('p = ' + a.av.p.toFixed(4))}. ‏CV داخل العينات ${L2(pct(a.av.within))}.` : '';
+const aovText = a => a.av ? `تحليل التباين: ${L2(`F(${a.av.d1}, ${a.av.d2}) = ${a.av.F.toFixed(2)}`)}، ${L2(pText(a.av.p, 4))}. ‏CV داخل العينات ${L2(pct(a.av.within))}.` : '';
 
 /* ---------- chart, shared by the page and the PDF ---------- */
 function drawChart(c, a, x0, y0, W, H, fs) {
@@ -388,7 +413,8 @@ function render() {
     const f = a?.flags.find(x => x.i === i);
     $('w' + i).className = s.trim() && !parse(s) ? 'bad' : f?.ex ? 'out' : f ? 'sus' : '';
   });
-  for (const k of ['len', 'count']) $(k).className = st[k].trim() && !parse(st[k]) ? 'bad' : '';
+  for (const k of ['len', 'count', 'tg', 'mcv']) $(k).className = st[k].trim() && !parse(st[k]) ? 'bad' : '';
+  $('tol').className = badTol() ? 'bad' : '';
   const M = METHODS[st.method], how = factor();
   $('mNote').textContent = `أدخل قراءة الجهاز كما هي. ${M.why}${how ? `، فمع عينة ${L2(clean(st.len))} سم: البرم في المتر = ${how}${how.includes('×') ? '، والبرنامج بيحسبها لوحده' : ''}` : ''}. المواصفة: ${L2(M.iso)}.`;
   $('msg').textContent = bad ? `${bad} خانة فيها قيمة غير صحيحة ومش محسوبة.` : !parse(st.len) ? 'اكتب طول العينة على الجهاز بالسنتيمتر.' : n < N ? `دخلت ${n} من ${N} قراءة.` : `كل القراءات الـ ${N} اتدخلت.`;
@@ -397,6 +423,9 @@ function render() {
   try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
   if (!a) return;
   $('hCount').textContent = a.ex.size ? 'البرم بعد الاستبعاد' : 'البرم';
+  const vd = verdict(a);
+  $('judge').hidden = !vd; $('judge').className = vd && !vd.ok ? 'no' : '';
+  $('judge').innerHTML = vd ? `<b>العينة ${vd.word}</b>${vd.notes.map(n => `<small>${n}</small>`).join('')}المطلوب ${L2(vd.target)} (${L2(vd.tol)})، أي من ${L2(num(vd.lo))} إلى ${L2(num(vd.hi))}.<br>المتوسط ${L2(num(vd.v))}، والفرق عن المطلوب ${L2(vd.dev)}.${vd.max ? `<br>${L2('CV ' + vd.cv)}، والحد الأقصى ${L2(vd.max)}.` : ''}` : '';
   $('cards').innerHTML = UNITS.slice(0, RAW).map((u, i) => `<div><span>${u.ar} (${u.en})</span><strong>${num(a.fin[i].count)}</strong>${a.ex.size ? `<small>قبل الاستبعاد: ${L2(num(a.all[i].count))}</small>` : ''}</div>`).join('') +
     `<div><span>معامل الاختلاف CV</span><strong>${pct(a.fin[0].cv)}</strong>${a.ex.size ? `<small>قبل الاستبعاد: ${L2(pct(a.all[0].cv))}</small>` : ''}</div>` +
     a.tf.map(([k, v]) => `<div><span>معامل البرم ${L2(k)}</span><strong>${num(v)}</strong></div>`).join('');
@@ -426,7 +455,7 @@ function reportPages(a) {
   const font = (s, b) => c.font = `${b ? 700 : 400} ${s}px "Segoe UI",Tahoma,Arial,sans-serif`;
   const text = (s, x, yy, size, b, col = INK, al = 'right') => { font(size, b); c.fillStyle = col; c.textAlign = al; c.fillText(s, x, yy); };
   const d = new Date(), date = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, 0)}/${String(d.getDate()).padStart(2, 0)}`;
-  const fit = (s, size) => { font(size, 1); const w = c.measureText(s).width, max = W - 2 * M; return w > max ? size * max / w * .99 : size; };
+  const fit = (s, size, max = W - 2 * M) => { font(size, 1); const w = c.measureText(s).width; return w > max ? size * max / w * .99 : size; };
   let lines = [[head.company, 32], [head.factory, 24], [head.dept, 24]].map(([s, z]) => [s.trim(), z]).filter(l => l[0]);
   if (!lines.length) lines = [['تقرير برمات الخيط وتحليل التشتت', 32]];
   const page = () => {
@@ -470,13 +499,20 @@ function reportPages(a) {
   h(a.ex.size ? 'البرم بكل الوحدات بعد الاستبعاد' : 'البرم بكل الوحدات');
   tab(['الوحدة', 'قبل الاستبعاد', 'بعد الاستبعاد', 'SD', 'CV%', 'أقل', 'أعلى'], UNITS.slice(0, RAW).map((u, i) => [`${u.ar} (${u.en})`, num(a.all[i].count), num(a.fin[i].count), num(a.fin[i].sd), pct(a.fin[i].cv), num(a.fin[i].min), num(a.fin[i].max)]),
     [2.1, 1.2, 1.2, 1, 1, 1, 1], 38, 20, (r, i) => i === 2 && '#ffe2b8');
+  const vd = verdict(a);
+  if (vd) {
+    const m = vd.max ? 1 : 0, last = 6 + 2 * m;
+    h('حدود القبول'); tab(['المطلوب', 'السماحية', 'الحد الأدنى', 'الحد الأعلى', 'المتوسط', 'الفرق', ...(m ? ['أقصى CV%', 'CV%'] : []), 'الحكم'],
+      [[L2(vd.target), L2(vd.tol), num(vd.lo), num(vd.hi), num(vd.v), L2(vd.dev), ...(m ? [vd.max, vd.cv] : []), vd.word]],
+      m ? [1.5, .9, 1, 1, 1, .9, 1, .8, 1.9] : [1.6, 1, 1.1, 1.1, 1.1, 1, 1.7], 38, 20, (r, i) => i === last && (vd.ok ? '#d5eedd' : '#f7c4c4'));
+  }
   if (a.tex) { h('معامل البرم بعد الاستبعاد'); tab(['المعامل', 'القيمة', 'المعادلة'], a.tf.map(([k, v, f]) => [L2(k), num(v), L2(f)]), [2.1, 2.4, 4], 38, 20, (r, i) => i === 1 && '#ffe2b8'); }
   h('مقاييس التشتت قبل وبعد الاستبعاد');
   const UE = UNITS[unit].en, wt = unit !== RAW;
   tab(['المقياس', `${L2(UE)} قبل`, `${L2(UE)} بعد`, ...(wt ? ['اللفات قبل', 'اللفات بعد'] : [])], ROWS.map(([t, f]) => [t, f(a.all[unit]), f(a.fin[unit]), ...(wt ? [f(a.all[RAW]), f(a.fin[RAW])] : [])]), wt ? [2, 1.2, 1.2, 1.2, 1.2] : [2, 1.5, 1.5], 38, 20);
   page();
   h(`توزيع القراءات (${L2(UE)})`); drawChart(c, a, M, y, W - 2 * M, 300, 20); y += 320;
-  text('× قراءة مستبعدة.   Mean و SD محسوبان بعد الاستبعاد.', W - M, y, 18, 0, '#3d5a5f'); y += 46;
+  text(a.ex.size ? '× قراءة مستبعدة.   Mean و SD محسوبان بعد الاستبعاد.' : 'Mean و SD محسوبان من كل القراءات.', W - M, y, 18, 0, '#3d5a5f'); y += 46;
   h(`مقارنة العينات الخمس بعد الاستبعاد (${L2(UE)})`); tab(SAMPH, sampRows(a), [1.2, .8, 1, 1, 1, 1, 1], 36, 20);
   if (a.av) { y -= 14; text(aovText(a), W - M, y, 19); y += 44; }
   h(`بيانات الاختبار بالاسترشاد بالمواصفة ${L2(METHODS[st.method].iso)}`); tab(['البند', 'البيان'], testRows(a), [1, 3], 36, 20);
@@ -484,7 +520,15 @@ function reportPages(a) {
   if (a.pts.length >= 7) { y += 6; para(EXNOTE, 16); }
   pages.forEach((cv, i) => { c = cv.getContext('2d'); text(`صفحة ${i + 1} من ${pages.length}`, W / 2, H - 35, 18, 0, '#3d5a5f', 'center'); });
   const by = head.by.trim() && 'إعداد: ' + head.by.trim();
-  if (by) text(by, W - M, H - 80, fit(by, 24), 1, TEAL);  // c is the last page here
+  // c is the last page here: prepared-by on the right, decision box on the left
+  const small = vd ? vd.notes.length : 0, bw = small ? 470 : 420, bh = small ? 38 + 22 * small : 56;   // stays left of the page number
+  if (by) text(by, W - M, H - 84, fit(by, 24, W - 2 * M - (vd ? bw + 20 : 0)), 1, TEAL);
+  if (vd) {
+    c.fillStyle = vd.ok ? '#d5eedd' : '#f7c4c4'; c.fillRect(M, H - 112, bw, bh);
+    c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(M + 1, H - 111, bw - 2, bh - 2);
+    const s = `القرار: العينة ${vd.word}`; text(s, M + bw / 2, small ? H - 92 : H - 84, fit(s, 28, bw - 24), 1, INK, 'center');
+    vd.notes.forEach((t, i) => text(t, M + bw / 2, H - 64 + 21 * i, fit(t, 16, bw - 24), 0, INK, 'center'));
+  }
   return pages;
 }
 // Minimal PDF: each A4 page is one JPEG picture, so Arabic looks the same on every device.
@@ -520,11 +564,11 @@ $('pdf').onclick = () => {
   } catch (e) { $('msg').textContent = 'ما قدرتش أعمل التقرير: ' + e.message; }
 };
 function replaceAll(next) { prev = st; st = next; fill(); render(); $('undo').hidden = false; }
-$('demo').onclick = () => replaceAll({ ...blank(), lot: 'مثال', count: '200', w: '100 102 99 101 98 103 100 97 101 102 99 100 101 120 98 102 100 99 103 101 98 100 102 99 101'.split(' ') });
-$('clear').onclick = () => replaceAll({ ...blank(), len: st.len, method: st.method, dir: st.dir });
+$('demo').onclick = () => replaceAll({ ...blank(), lot: 'مثال', count: '200', tg: '200', w: '100 102 99 101 98 103 100 97 101 102 99 100 101 120 98 102 100 99 103 101 98 100 102 99 101'.split(' ') });
+$('clear').onclick = () => replaceAll({ ...blank(), len: st.len, method: st.method, dir: st.dir, tu: st.tu, tol: st.tol, mcv: st.mcv });
 $('undo').onclick = () => { if (prev) { st = prev; prev = null; fill(); render(); } $('undo').hidden = true; };
 for (const k of ['method', 'dir']) $(k).onclick = e => { if (e.target.dataset.v) { st[k] = e.target.dataset.v; press(); render(); } };
-for (const k of ['len', 'lot', 'count', 'cu']) $(k).oninput = e => { st[k] = e.target.value; render(); };
+for (const k of ['len', 'lot', 'count', 'cu', 'tg', 'tu', 'tol', 'mcv']) $(k).oninput = e => { st[k] = e.target.value; render(); };
 $('grid').addEventListener('input', e => { const i = +e.target.id.slice(1); st.w[i] = e.target.value; st.ov = {}; render(); });
 $('grid').addEventListener('focusin', e => e.target.select?.());
 // Paste a column or block copied from Excel: values fill onward from this cell.
