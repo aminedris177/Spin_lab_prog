@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>التحويل من ميكرون لدنير</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="theme-color" content="#0d4a52">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1f3a;--soft:#4a5f7a;--line:#d7e2ef;--top:#0b4fa8;--pick:#d6ea6a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Tahoma,"Noto Sans Arabic","Geeza Pro",sans-serif;overflow-x:clip}
+.in{max-width:960px;margin:auto;padding:24px 16px}
+input,button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+nav{background:#07343a;position:sticky;top:0;z-index:5}
+nav>div{max-width:960px;margin:auto;padding:7px 16px;display:flex}
+.home{display:flex;align-items:center;gap:6px;flex:none;min-height:46px;padding:6px 14px;border-radius:10px;background:#f2a03d;color:#07343a;font-size:16px;font-weight:700;text-decoration:none;white-space:nowrap}
+.home svg{width:20px;height:20px;flex:none}
+</style>
+</head>
+<body>
+<nav><div><a class="home" href="../"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg>رجوع للرئيسية</a></div></nav>
+<style>
+header{background:var(--top);color:#fff}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:16px 40px;align-items:center}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px}
+.by{margin:0 0 20px}
+.dir{display:flex;gap:4px;background:#0003;border-radius:10px;padding:4px;margin-bottom:20px}
+.dir button{flex:1;min-height:44px;border:0;border-radius:7px;background:none;cursor:pointer}
+.dir [aria-pressed=true]{background:#fff;color:#0b4390;font-weight:700}
+.val{display:flex;align-items:center;gap:12px;direction:ltr;background:#fff;color:#0b1f3a;border-radius:10px;padding:0 16px}
+.val input{flex:1;border:0;background:none;font-size:30px;font-weight:700;padding:10px 0;outline:0;text-align:left}
+.val:focus-within{outline:3px solid var(--pick);outline-offset:2px}
+output{display:block;direction:ltr;text-align:right;margin-top:16px;overflow-wrap:anywhere}
+#res{font-size:clamp(44px,10vw,68px);line-height:1.1;font-weight:700;color:#d6ea6a}
+#note{min-height:26px;margin:4px 0 0}
+#pic{width:100%;max-width:300px;margin:auto;display:block}
+#pic text{font-size:13px;fill:#fff;text-anchor:middle}
+@media(max-width:600px){header .in{grid-template-columns:minmax(0,1fr)}h1{font-size:26px}#pic{max-width:300px}}
+</style>
+<header><div class="in">
+<div>
+<h1>التحويل من ميكرون لدنير</h1>
+<p class="by">إعداد المهندس / أمين إدريس</p>
+<div class="dir" role="group" aria-label="اتجاه التحويل">
+<button id="m2d" type="button">ميكرون ← دنير</button>
+<button id="d2m" type="button">دنير ← ميكرون</button>
+</div>
+<label for="v" id="vl"></label>
+<div class="val"><input id="v" inputmode="decimal" autocomplete="off" maxlength="12"><span id="u1"></span></div>
+<output for="v" aria-live="polite"><span id="res"></span> <span id="u2"></span></output>
+<p id="note"></p>
+</div>
+<svg id="pic" viewBox="0 0 300 250" role="img" aria-label="مقطع الشعيرة مقارنة بشعرة إنسان قطرها حوالي 70 ميكرون"></svg>
+</div></header>
+
+<style>
+h2{font-size:20px;margin:0 0 4px}
+.sub{color:var(--soft);margin:0 0 12px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr);gap:8px;width:100%;min-height:48px;align-items:center;text-align:start;padding:4px 12px;border:0;border-bottom:1px solid var(--line);background:none}
+button.row{cursor:pointer}
+.row b{direction:ltr;text-align:right}
+.head{color:var(--soft);font-size:14px;min-height:32px}
+.row.on{background:var(--pick);color:#0b1f3a;border-radius:8px}
+#cd{width:100%;max-width:96px;min-height:40px;border:1px solid currentColor;border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;direction:ltr}
+footer{color:var(--soft);font-size:14px;margin-top:20px}
+footer span{direction:ltr;unicode-bidi:isolate;display:inline-block}
+</style>
+<main class="in">
+<h2>اختر الخامة</h2>
+<p class="sub">النتيجة محسوبة لكل الخامات بنفس القيمة.</p>
+<div class="row head"><span>الخامة</span><span>الكثافة جم/سم³</span><span id="rh"></span></div>
+<div id="list"></div>
+<div class="row" id="cr"><label for="cd">كثافة أخرى</label><input id="cd" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="1.45"><b id="cb"></b></div>
+<footer>المعادلة: <span>Denier = Micron² × density × 22 ÷ 3111.1108</span><br>الحساب للشعيرة الواحدة ذات المقطع الدائري.</footer>
+</main>
+<script>
+{
+const F=[['بولي بروبلين','Polypropylene',.91],['أكريليك','Acrylic',1.17],['نايلون','Nylon',1.13],['بوليستر','Polyester',1.38],['قطن','Cotton',1.54],['جوت','Jute',1.5],['صوف / حرير','Wool, silk',1.32]];
+const $=i=>document.getElementById(i),KEY='micron-denier';
+let s={v:'20',dir:'m2d',m:6,cd:''},back=null;
+// Same constants as the original VB program
+const den=(d,r)=>d**2*r*22/3111.1108, mic=(n,r)=>Math.sqrt(n*444.444*7/(r*22));
+const num=t=>{t=t.trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[٫,،]/g,'.');return /^(\d+\.?\d*|\.\d+)$/.test(t)?+t:NaN};
+const show=x=>Number.isFinite(x)?String(+x.toFixed(2)):'—';
+const calc=(x,r)=>r>0?(s.dir==='m2d'?den(x,r):mic(x,r)):NaN;
+$('list').innerHTML=F.map((f,i)=>`<button type="button" class="row" data-i="${i}"><span>${f[0]} <small dir="ltr">${f[1]}</small></span><span>${f[2].toFixed(2)}</span><b></b></button>`).join('');
+const rows=[...document.querySelectorAll('#list .row')];
+function draw(){
+  const M=s.dir==='m2d',x=num(s.v),cr=num(s.cd),r=s.m<0?cr:F[s.m][2],y=calc(x,r),a=M?'Micron':'Denier',b=M?'Denier':'Micron';
+  $('m2d').setAttribute('aria-pressed',M);$('d2m').setAttribute('aria-pressed',!M);
+  $('vl').textContent=M?'قطر الشعيرة بالميكرون':'نمرة الشعيرة بالدنير';
+  $('u1').textContent=a;$('u2').textContent=$('rh').textContent=b;
+  $('res').textContent=show(y);
+  const n=M?y:x;
+  $('note').textContent=!s.v.trim()?'اكتب القيمة':isNaN(x)?'اكتب رقم صحيح أو عشري فقط':!(r>0)?'اكتب كثافة أكبر من صفر':'= '+show(n/.9)+' ديسيتكس (dtex)';
+  rows.forEach((e,i)=>{e.classList.toggle('on',i===s.m);e.setAttribute('aria-pressed',i===s.m);e.lastChild.textContent=show(calc(x,F[i][2]))});
+  $('cr').classList.toggle('on',s.m<0);$('cb').textContent=show(calc(x,cr));
+  const d=M?x:y,ok=d>0&&Number.isFinite(d),k=170/Math.max(70,ok?d:0),R=ok?Math.max(d*k/2,.8):0,H=35*k;
+  $('pic').innerHTML=`<circle cx="150" cy="115" r="${H}" fill="#0003" stroke="#fff" stroke-dasharray="4 5"/>`+(ok?`<circle cx="150" cy="115" r="${R}" fill="#d6ea6a" ${d>70?'fill-opacity=".75"':''}/>`:'')+`<text x="150" y="222">${ok?'الشعيرة '+show(d)+' ميكرون':''}</text><text x="150" y="242">الدائرة المنقطة: شعرة إنسان، حوالي 70 ميكرون</text>`;
+}
+const put=()=>{$('v').value=s.v;$('cd').value=s.cd;draw()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+const load=o=>{if(o&&typeof o.v==='string'&&typeof o.cd==='string'&&(o.m===-1||F[o.m])&&/^(m2d|d2m)$/.test(o.dir))s={v:o.v,dir:o.dir,m:o.m,cd:o.cd};put()};
+function flip(dir){
+  if(dir===s.dir)return;
+  const y=calc(num(s.v),s.m<0?num(s.cd):F[s.m][2]),old=s.v;
+  s.v=back??(Number.isFinite(y)?show(y):s.v);back=old;s.dir=dir;put();save();
+}
+$('m2d').onclick=()=>flip('m2d');$('d2m').onclick=()=>flip('d2m');
+$('v').oninput=e=>{s.v=e.target.value;back=null;draw();save()};
+$('v').onfocus=e=>e.target.select();
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){s.m=+b.dataset.i;back=null;draw();save()}};
+$('cd').onfocus=()=>{s.m=-1;back=null;draw();save()};
+$('cd').oninput=e=>{s.m=-1;s.cd=e.target.value;back=null;draw();save()};
+let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+load(o);
+}
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});</script>
+</body>
+</html>
