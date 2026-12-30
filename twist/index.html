@@ -60,7 +60,7 @@ canvas{display:block;width:100%}
 #hdr{margin-top:12px;border:1.5px solid #7fa3a8;border-radius:9px;padding:0 12px}
 #hdr summary{min-height:44px;padding:9px 0;font-weight:600;cursor:pointer}
 #hdr>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding-bottom:12px}
-#judge{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:15px;background:#d5eedd}#judge.no{background:#f7c4c4}#judge b{display:block;font-size:19px}#judge small{display:block;font-size:14px;margin-bottom:4px}@media(min-width:600px){.lim{grid-template-columns:minmax(0,1fr) 100px 100px}}
+#judge{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:15px;background:#d5eedd}#judge.no{background:#f7c4c4}#judge.re{background:#ffc24d}#judge.ask{background:#e3efef}#judge b{display:block;font-size:19px}#judge small{display:block;font-size:14px;margin-bottom:4px}@media(min-width:600px){.lim{grid-template-columns:minmax(0,1fr) 100px 100px}}
 #flags label{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;margin-bottom:6px;border-radius:9px;background:#fbe9e9;font-size:15px}
 #flags label.s{background:#fff1d9}
 #flags input{width:24px;height:24px;flex:none;accent-color:#c4161c}
@@ -304,7 +304,9 @@ function analyse() {
 }
 const turns = w => L2(w) + ' لفة';
 // Acceptance limits: the mean against the target the user typed, in the target's own unit, and the CV against the
-// optional maximum. Judged after exclusion, and once more before it when readings are excluded. Null when not set.
+// optional maximum. Judged after exclusion and before it; exclusion is mentioned only when it changes the result.
+// More than MAXEX excluded readings: no judgement, the test must be repeated. Null when not set.
+const MAXEX = 2;
 const badTol = () => { const p = parse(st.tol); return !p || p >= 100; };
 function verdict(a) {
   const t = parse(st.tg), p = parse(st.tol), max = parse(st.mcv);
@@ -315,11 +317,13 @@ function verdict(a) {
     return { ok: inside && !high, inside, high, cv: high && +cv.toFixed(2) <= max ? cv.toFixed(4) + '%' : pct(cv) };
   };
   const f = judge(a.fin[i]), b = judge(a.all[i]), v = a.fin[i].count, r = (v / t - 1) * 100, d = Math.abs(r) < .005 ? 0 : r, n = a.ex.size;
-  const word = x => x.ok ? 'مقبولة' : 'مرفوضة', notes = [];
-  if (n) notes.push(`القراءات المستبعدة: ${n}. قبل الاستبعاد: ${word(b)}${b.high ? ` (${L2('CV ' + b.cv)})` : ''}.`);
-  if (f.high) notes.push(`سبب الرفض: ${f.inside ? '' : 'المتوسط خارج الحدود، و'}${L2('CV ' + f.cv)} أعلى من ${L2(max + '%')}.`);
-  if (max && !isFinite(a.fin[i].cv)) notes.push(`لا يمكن حساب ${L2('CV')} من قراءة واحدة، فالحكم على المتوسط فقط.`);
-  return { ok: f.ok, word: word(f) + (n ? ' بعد الاستبعاد' : ''), notes, max: max && max + '%', cv: f.cv,
+  const word = x => x.ok ? 'مقبولة' : 'مرفوضة', notes = [], again = n > MAXEX, turned = f.ok !== b.ok;
+  if (again) notes.push(`القراءات المستبعدة: ${n}، والمسموح ${MAXEX} بحد أقصى`);
+  else if (turned) notes.push(`قبل الاستبعاد: ${word(b)}${b.high ? ` (${L2('CV ' + b.cv)})` : ''}`);
+  if (!again && f.high) notes.push(`سبب الرفض: ${f.inside ? '' : 'المتوسط خارج الحدود، و'}${L2('CV ' + f.cv)} أعلى من ${L2(max + '%')}.`);
+  if (!again && max && !isFinite(a.fin[i].cv)) notes.push(`لا يمكن حساب ${L2('CV')} من قراءة واحدة، فالحكم على المتوسط فقط.`);
+  return { cls: again ? 're' : f.ok ? '' : 'no', fill: again ? '#ffc24d' : f.ok ? '#d5eedd' : '#f7c4c4',
+    word: again ? 'يجب إعادة الاختبار' : `العينة ${word(f)}${turned ? ' بعد الاستبعاد' : ''}`, notes, max: max && max + '%', cv: f.cv,
     target: clean(st.tg) + ' ' + UNITS[i].en, tol: '±' + p + '%', lo, hi, v, dev: (d > 0 ? '+' : '') + pct(d) };
 }
 function findings(a) {
@@ -424,8 +428,9 @@ function render() {
   if (!a) return;
   $('hCount').textContent = a.ex.size ? 'البرم بعد الاستبعاد' : 'البرم';
   const vd = verdict(a);
-  $('judge').hidden = !vd; $('judge').className = vd && !vd.ok ? 'no' : '';
-  $('judge').innerHTML = vd ? `<b>العينة ${vd.word}</b>${vd.notes.map(n => `<small>${n}</small>`).join('')}المطلوب ${L2(vd.target)} (${L2(vd.tol)})، أي من ${L2(num(vd.lo))} إلى ${L2(num(vd.hi))}.<br>المتوسط ${L2(num(vd.v))}، والفرق عن المطلوب ${L2(vd.dev)}.${vd.max ? `<br>${L2('CV ' + vd.cv)}، والحد الأقصى ${L2(vd.max)}.` : ''}` : '';
+  const ask = !st.tg.trim();
+  $('judge').hidden = !vd && !ask; $('judge').className = vd ? vd.cls : 'ask';
+  $('judge').innerHTML = vd ? `<b>${vd.word}</b>${vd.notes.map(n => `<small>${n}</small>`).join('')}المطلوب ${L2(vd.target)} (${L2(vd.tol)})، أي من ${L2(num(vd.lo))} إلى ${L2(num(vd.hi))}.<br>المتوسط ${L2(num(vd.v))}، والفرق عن المطلوب ${L2(vd.dev)}.${vd.max ? `<br>${L2('CV ' + vd.cv)}، والحد الأقصى ${L2(vd.max)}.` : ''}` : ask ? 'اكتب القيمة المطلوبة لإظهار قرار القبول أو الرفض.' : '';
   $('cards').innerHTML = UNITS.slice(0, RAW).map((u, i) => `<div><span>${u.ar} (${u.en})</span><strong>${num(a.fin[i].count)}</strong>${a.ex.size ? `<small>قبل الاستبعاد: ${L2(num(a.all[i].count))}</small>` : ''}</div>`).join('') +
     `<div><span>معامل الاختلاف CV</span><strong>${pct(a.fin[0].cv)}</strong>${a.ex.size ? `<small>قبل الاستبعاد: ${L2(pct(a.all[0].cv))}</small>` : ''}</div>` +
     a.tf.map(([k, v]) => `<div><span>معامل البرم ${L2(k)}</span><strong>${num(v)}</strong></div>`).join('');
@@ -504,7 +509,7 @@ function reportPages(a) {
     const m = vd.max ? 1 : 0, last = 6 + 2 * m;
     h('حدود القبول'); tab(['المطلوب', 'السماحية', 'الحد الأدنى', 'الحد الأعلى', 'المتوسط', 'الفرق', ...(m ? ['أقصى CV%', 'CV%'] : []), 'الحكم'],
       [[L2(vd.target), L2(vd.tol), num(vd.lo), num(vd.hi), num(vd.v), L2(vd.dev), ...(m ? [vd.max, vd.cv] : []), vd.word]],
-      m ? [1.5, .9, 1, 1, 1, .9, 1, .8, 1.9] : [1.6, 1, 1.1, 1.1, 1.1, 1, 1.7], 38, 20, (r, i) => i === last && (vd.ok ? '#d5eedd' : '#f7c4c4'));
+      m ? [1.6, .9, 1.05, 1.05, .95, .9, 1.05, .8, 2.7] : [1.6, 1, 1.1, 1.1, 1.1, 1, 2.1], 38, 20, (r, i) => i === last && vd.fill);
   }
   if (a.tex) { h('معامل البرم بعد الاستبعاد'); tab(['المعامل', 'القيمة', 'المعادلة'], a.tf.map(([k, v, f]) => [L2(k), num(v), L2(f)]), [2.1, 2.4, 4], 38, 20, (r, i) => i === 1 && '#ffe2b8'); }
   h('مقاييس التشتت قبل وبعد الاستبعاد');
@@ -524,9 +529,9 @@ function reportPages(a) {
   const small = vd ? vd.notes.length : 0, bw = small ? 470 : 420, bh = small ? 38 + 22 * small : 56;   // stays left of the page number
   if (by) text(by, W - M, H - 84, fit(by, 24, W - 2 * M - (vd ? bw + 20 : 0)), 1, TEAL);
   if (vd) {
-    c.fillStyle = vd.ok ? '#d5eedd' : '#f7c4c4'; c.fillRect(M, H - 112, bw, bh);
+    c.fillStyle = vd.fill; c.fillRect(M, H - 112, bw, bh);
     c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(M + 1, H - 111, bw - 2, bh - 2);
-    const s = `القرار: العينة ${vd.word}`; text(s, M + bw / 2, small ? H - 92 : H - 84, fit(s, 28, bw - 24), 1, INK, 'center');
+    const s = `القرار: ${vd.word}`; text(s, M + bw / 2, small ? H - 92 : H - 84, fit(s, 28, bw - 24), 1, INK, 'center');
     vd.notes.forEach((t, i) => text(t, M + bw / 2, H - 64 + 21 * i, fit(t, 16, bw - 24), 0, INK, 'center'));
   }
   return pages;
