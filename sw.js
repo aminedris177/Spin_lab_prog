@@ -1,6 +1,6 @@
 // Works offline. Change VERSION each time you upload new files.
-const VERSION = 'yarn-v5';
-const FILES = ['./', './yarn/', './projectina/', './micron/', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
+const VERSION = 'yarn-v6';
+const FILES = ['./', './yarn/', './twist/', './projectina/', './micron/', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
