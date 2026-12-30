@@ -7,6 +7,9 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#e3efef;color:#0b2f35;font:16px/1.5 "Segoe UI",Tahoma,Arial,sans-serif}
+html{scroll-padding-top:72px}
+nav{background:#07343a;position:sticky;top:0;z-index:5}
+nav>div{max-width:1100px;margin:auto;padding:7px 16px;display:flex}
 header{background:#0d4a52;color:#fff}
 header>div{max-width:1100px;margin:auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{margin:0;font-size:21px;line-height:1.35;text-wrap:balance}
@@ -62,16 +65,18 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px}
 #res{display:contents}
 [hidden]{display:none!important}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wide{grid-column:1/-1}}
-.home{display:grid;justify-items:center;flex:none;font-size:13px;font-weight:600;text-decoration:none;color:inherit;min-width:48px}
+.home{display:flex;align-items:center;gap:6px;flex:none;min-height:46px;padding:6px 14px;border-radius:10px;background:#f2a03d;color:#07343a;font-size:16px;font-weight:700;text-decoration:none;white-space:nowrap}
+.home svg{width:20px;height:20px;flex:none}
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <meta name="theme-color" content="#0d4a52">
 </head>
 <body>
+<nav><div><a class="home" href="../"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg>رجوع للرئيسية</a></div></nav>
 <header><div>
   <div><h1>حساب نمرة الخيط وتحليل التشتت</h1><p>إعداد المهندس أمين إدريس</p></div>
-  <a class="home" href="../"><svg viewBox="0 0 50 54" aria-hidden="true"><path d="M17 3h16l10 42H7z" fill="#f2a03d"/><path d="M15 11l20 5M13 19l24 6M11 27l28 7M9 35l32 8M35 9L14 16M37 18l-26 9M39 28L9 38M41 37L15 45" stroke="#0d4a52" stroke-width="1.6" fill="none"/><path d="M4 45h42v6H4z" fill="#fff"/></svg>الرئيسية</a>
+  <svg viewBox="0 0 50 54" aria-hidden="true"><path d="M17 3h16l10 42H7z" fill="#f2a03d"/><path d="M15 11l20 5M13 19l24 6M11 27l28 7M9 35l32 8M35 9L14 16M37 18l-26 9M39 28L9 38M41 37L15 45" stroke="#0d4a52" stroke-width="1.6" fill="none"/><path d="M4 45h42v6H4z" fill="#fff"/></svg>
 </div></header>
 <main>
 <section class="wide" id="inp">
@@ -107,7 +112,8 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px}
 const $ = id => document.getElementById(id);
 const G = 5, R = 5, N = G * R, ALPHA = 0.05;
 const INK = '#0b2f35', TEAL = '#0d4a52', RED = '#c4161c', AMBER = '#b56a00', LINE = '#cfdfe0';
-const CREDIT = 'إعداد المهندس أمين إدريس', TITLE = 'حساب نمرة الخيط وتحليل التشتت';
+const COMPANY = ['النساجون الشرقيون انترناشيونال', 'مصنع الغزل', 'قسم الجودة'];   // top right of the PDF report
+const CREDIT = 'إعداد المهندس أمين إدريس';
 
 /* ---------- units: weight w (g) of a length L (m) ---------- */
 const UNITS = [
@@ -385,6 +391,17 @@ function render() {
 }
 
 /* ---------- PDF ---------- */
+// Reference standard shown in the report. ISO 2060:1994, 9.1.1 skein length: 200 m below 12.5 tex, 100 m up to 100 tex, 10 m above.
+// Any other length is shown as the company's internally agreed length.
+function isoRows(a) {
+  const tex = a.fin[0].count / 10, std = tex < 12.5 ? 200 : tex <= 100 ? 100 : 10;
+  return [
+    ['المواصفة', `${L2('ISO 2060:1994')}، تعيين الكثافة الطولية للخيط بطريقة الشلة`],
+    ['الكثافة الطولية', L2(num(tex) + ' tex')],
+    ['طول الشلة', `${L2(clean(st.len) + ' m')} (${Math.abs(a.L - std) < 1e-6 ? 'طول المواصفة' : 'طول متفق عليه داخليا'})`],
+    ['نوع التقرير', 'تحليل داخلي للشركة']
+  ];
+}
 function reportPages(a) {
   const K = 1.5, W = 1240, H = 1754, M = 70, pages = []; let c, y;
   const font = (s, b) => c.font = `${b ? 700 : 400} ${s}px "Segoe UI",Tahoma,Arial,sans-serif`;
@@ -393,9 +410,9 @@ function reportPages(a) {
   const page = () => {
     const cv = document.createElement('canvas'); cv.width = W * K; cv.height = H * K; c = cv.getContext('2d'); c.scale(K, K);
     c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.direction = 'rtl'; c.textBaseline = 'middle';
-    c.fillStyle = TEAL; c.fillRect(0, 0, W, 120);
-    text(a.carpet ? 'تقرير نمرة خيط من عينة سجاد' : 'تقرير ' + TITLE, W - M, 45, 34, 1, '#fff'); text(CREDIT, W - M, 88, 22, 1, '#ffcf8f'); text(L2(date), M, 60, 22, 0, '#fff', 'left');
-    pages.push(cv); y = 158;
+    c.fillStyle = TEAL; c.fillRect(0, 0, W, 144);
+    text(COMPANY[0], W - M, 36, 32, 1, '#fff'); text(COMPANY[1], W - M, 78, 24, 1, '#fff'); text(COMPANY[2], W - M, 112, 24, 1, '#fff');
+    pages.push(cv); y = 180;
   };
   const h = s => { text(s, W - M, y, 25, 1, TEAL); y += 26; };
   const tab = (head, rows, w, rh, fs, mark) => {
@@ -414,14 +431,15 @@ function reportPages(a) {
   };
   const para = (s, fs) => {
     font(fs); let line = '', first = true;
-    const put = () => { if (first) text('•', W - M, y, fs, 1, TEAL); text(line, W - M - 24, y, fs); y += fs * 1.6; first = false; };
+    const put = () => { if (y > H - 130) { page(); font(fs); } if (first) text('•', W - M, y, fs, 1, TEAL); text(line, W - M - 24, y, fs); y += fs * 1.6; first = false; };
     for (const w of s.split(' ')) { font(fs); if (line && c.measureText(line + ' ' + w).width > W - 2 * M - 30) { put(); line = w; } else line = line ? line + ' ' + w : w; }
     put(); y += 4;
   };
   page();
   let lot = st.lot.trim(); font(22);
   while (lot && c.measureText(lot).width > 520) lot = lot.slice(0, -1);
-  text(`الخيط / اللوط: ${lot || '-'}`, W - M, y, 22, 1); text(`${a.carpet ? 'طول الخيط' : 'طول العينة'}: ${L2(a.len)}   عدد القراءات: ${a.pts.length}   المستبعد: ${a.ex.size}`, M, y, 22, 1, INK, 'left'); y += 48;
+  text(`الخيط / اللوط: ${lot || '-'}`, W - M, y, 22, 1); text(`${a.carpet ? 'طول الخيط' : 'طول العينة'}: ${L2(a.len)}   عدد القراءات: ${a.pts.length}   المستبعد: ${a.ex.size}`, M, y, 22, 1, INK, 'left'); y += 36;
+  text(`التاريخ: ${L2(date)}`, W - M, y, 22, 1); y += 48;
   h('أوزان العينات بالجرام');
   if (a.carpet) {
     const nr = Math.ceil((a.pts.at(-1).i + 1) / 5);
@@ -438,17 +456,16 @@ function reportPages(a) {
   if (a.pts.length > 1) tab(['المقياس', `${L2(UE)} قبل`, `${L2(UE)} بعد`, ...(wt ? ['الوزن (g) قبل', 'الوزن (g) بعد'] : [])], ROWS.map(([t, f]) => [t, f(a.all[unit]), f(a.fin[unit]), ...(wt ? [f(a.all[5]), f(a.fin[5])] : [])]), wt ? [2, 1.2, 1.2, 1.2, 1.2] : [2, 1.5, 1.5], 38, 20);
   if (a.pts.length > 2) {
   page();
-  h(`توزيع القراءات (${L2(UE)})`); drawChart(c, a, M, y, W - 2 * M, 400, 20); y += 420;
+  h(`توزيع القراءات (${L2(UE)})`); const ch = a.carpet ? 400 : 330; drawChart(c, a, M, y, W - 2 * M, ch, 20); y += ch + 20;
   text('× قراءة مستبعدة.   Mean و SD محسوبان بعد الاستبعاد.', W - M, y, 18, 0, '#3d5a5f'); y += 46;
   }
   if (!a.carpet) h(`مقارنة العينات الخمس بعد الاستبعاد (${L2(UE)})`); if (!a.carpet) tab(SAMPH, sampRows(a), [1.2, .8, 1, 1, 1, 1, 1], 36, 20);
   if (a.av) { y -= 14; text(aovText(a), W - M, y, 19); y += 44; }
-  h('تحليل النتائج'); y += 12; findings(a).forEach(t => para(t, 21)); y += 20;
-  h('طريقة الحساب'); y += 12;
-  ['النمرة المتوسطة في كل نظام محسوبة من متوسط الوزن. SD وباقي المقاييس محسوبة من القراءات الفردية، بالقسمة على n - 1.',
-   'القراءات الشاذة: اختبار Generalized ESD ‏(Grubbs متكرر) عند مستوى معنوية 5%. المشكوك فيها: خارج 1.5 × IQR.',
-   'قرار الاستبعاد النهائي للمهندس، ويفضل أن يكون له سبب فني معروف مثل خطأ في الوزن أو الطول.'].forEach(t => para(t, 18));
+  if (!a.carpet) { h(`التحليل طبقا للمواصفة ${L2('ISO 2060')}`); tab(['البند', 'البيان'], isoRows(a), [1, 3], 36, 20); }
+  h('تحليل النتائج'); y += 12; findings(a).forEach(t => para(t, 21));
+  if (a.carpet) para(`تحليل داخلي للشركة، بالاسترشاد بالمواصفة ${L2('ISO 2060')}.`, 21);
   pages.forEach((cv, i) => { c = cv.getContext('2d'); text(`صفحة ${i + 1} من ${pages.length}`, W / 2, H - 35, 18, 0, '#3d5a5f', 'center'); });
+  text(CREDIT, W - M, H - 80, 24, 1, TEAL);               // c is the last page here
   return pages;
 }
 // Minimal PDF: each A4 page is one JPEG picture, so Arabic looks the same on every device.
