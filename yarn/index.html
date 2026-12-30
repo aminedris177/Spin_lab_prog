@@ -57,6 +57,9 @@ td:not(:first-child){direction:ltr}
 .chips button{padding:0;min-height:44px;font-size:14px}
 .chips [aria-pressed=true]{background:#0d4a52;color:#fff}
 canvas{display:block;width:100%}
+#hdr{margin-top:12px;border:1.5px solid #7fa3a8;border-radius:9px;padding:0 12px}
+#hdr summary{min-height:44px;padding:9px 0;font-weight:600;cursor:pointer}
+#hdr>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding-bottom:12px}
 #flags label{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;margin-bottom:6px;border-radius:9px;background:#fbe9e9;font-size:15px}
 #flags label.s{background:#fff1d9}
 #flags input{width:24px;height:24px;flex:none;accent-color:#c4161c}
@@ -97,6 +100,12 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px}
     <button id="undo" hidden>تراجع</button>
     <a class="btn" id="link" hidden>فتح التقرير</a>
   </div>
+  <details id="hdr"><summary>بيانات التقرير</summary><div>
+    <div><label for="hCompany">اسم الشركة</label><input id="hCompany" maxlength="120" autocomplete="off" placeholder="اختياري، اكتب اسم الشركة"></div>
+    <div><label for="hFactory">المصنع</label><input id="hFactory" maxlength="120" autocomplete="off" placeholder="اختياري، اكتب اسم المصنع"></div>
+    <div><label for="hDept">القسم</label><input id="hDept" maxlength="120" autocomplete="off" placeholder="اختياري، اكتب اسم القسم"></div>
+    <div><label for="hBy">معد التقرير</label><input id="hBy" maxlength="120" autocomplete="off" placeholder="اختياري، اكتب اسم معد التقرير"></div>
+  </div></details>
 </section>
 <div id="res" hidden>
 <section class="wide"><h2 id="hCount">النمرة</h2><div class="cards" id="cards"></div>
@@ -112,10 +121,8 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px}
 const $ = id => document.getElementById(id);
 const G = 5, R = 5, N = G * R, ALPHA = 0.05;
 const INK = '#0b2f35', TEAL = '#0d4a52', RED = '#c4161c', AMBER = '#b56a00', LINE = '#cfdfe0', NAVY = '#0a1f5c';
-const COMPANY = ['النساجون الشرقيون انترناشيونال', 'مصنع الغزل', 'قسم الجودة'];   // top right of the PDF report
 // Shown in small type under the exclusions on the page and under the findings in the report.
 const EXNOTE = 'ملحوظة: استبعاد أثقل قراءة لا يستلزم استبعاد أخف قراءة. تستبعد الاثنتان معا فقط إذا أثبت الاختبار شذوذ كل منهما، أو إذا كانت طريقة الاختبار المعتمدة تنص مسبقا على حذف أعلى وأقل قراءة في كل العينات (Trimmed Mean).';
-const CREDIT = 'إعداد المهندس أمين إدريس';
 
 /* ---------- units: weight w (g) of a length L (m) ---------- */
 const UNITS = [
@@ -232,6 +239,18 @@ data.full.len ||= FULL_LEN;
 st = data[mode];
 const clean = s => s.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[٫,،]/g, '.').trim();
 const parse = s => { const c = clean(s); return /^(\d+\.?\d*|\.\d+)$/.test(c) && +c > 0 ? +c : null; };
+
+/* ---------- report header: typed by the user, shared by both modes, kept apart from the readings ---------- */
+const HKEY = 'yarn-report-header', HF = { company: 'hCompany', factory: 'hFactory', dept: 'hDept', by: 'hBy' };
+const head = { company: '', factory: '', dept: '', by: '' };
+try { const o = JSON.parse(localStorage.getItem(HKEY)); for (const k in HF) if (typeof o?.[k] === 'string') head[k] = o[k].slice(0, 120); } catch (e) {}
+for (const k in HF) {
+  $(HF[k]).value = head[k];
+  $(HF[k]).oninput = e => {
+    head[k] = e.target.value; $('link').hidden = true;      // a report made before this change is out of date
+    try { localStorage.setItem(HKEY, JSON.stringify(head)); } catch (e) {}
+  };
+}
 
 function buildGrid() {
   const box = (i, l) => `<input id="w${i}" inputmode="decimal" autocomplete="off" aria-label="وزن ${l}">`;
@@ -409,12 +428,16 @@ function reportPages(a) {
   const font = (s, b) => c.font = `${b ? 700 : 400} ${s}px "Segoe UI",Tahoma,Arial,sans-serif`;
   const text = (s, x, yy, size, b, col = INK, al = 'right') => { font(size, b); c.fillStyle = col; c.textAlign = al; c.fillText(s, x, yy); };
   const d = new Date(), date = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, 0)}/${String(d.getDate()).padStart(2, 0)}`;
+  const fit = (s, size) => { font(size, 1); const w = c.measureText(s).width, max = W - 2 * M; return w > max ? size * max / w * .99 : size; };
+  let lines = [[head.company, 32], [head.factory, 24], [head.dept, 24]].map(([s, z]) => [s.trim(), z]).filter(l => l[0]);
+  if (!lines.length) lines = [[a.carpet ? 'تقرير نمرة خيط من عينة سجاد' : 'تقرير نمرة الخيط وتحليل التشتت', 32]];
   const page = () => {
     const cv = document.createElement('canvas'); cv.width = W * K; cv.height = H * K; c = cv.getContext('2d'); c.scale(K, K);
     c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.direction = 'rtl'; c.textBaseline = 'middle';
-    c.fillStyle = NAVY; c.fillRect(M, 40, W - 2 * M, 4); c.fillRect(M, 176, W - 2 * M, 4);   // two lines, no dark fill: saves ink
-    text(COMPANY[0], W - M, 72, 32, 1, NAVY); text(COMPANY[1], W - M, 114, 24, 1, NAVY); text(COMPANY[2], W - M, 148, 24, 1, NAVY);
-    pages.push(cv); y = 216;
+    let ly = 72;                                            // two lines, no dark fill: saves ink
+    lines.forEach(([s, z], i) => { if (i) ly += lines[i - 1][1] > 24 ? 42 : 34; text(s, W - M, ly, fit(s, z), 1, NAVY); });
+    c.fillStyle = NAVY; c.fillRect(M, 40, W - 2 * M, 4); c.fillRect(M, ly + 28, W - 2 * M, 4);
+    pages.push(cv); y = ly + 68;
   };
   const h = s => { text(s, W - M, y, 25, 1, TEAL); y += 26; };
   const tab = (head, rows, w, rh, fs, mark) => {
@@ -468,7 +491,8 @@ function reportPages(a) {
   if (a.pts.length >= 7) { y += 6; para(EXNOTE, 16); }
   if (a.carpet) para(`تحليل داخلي للشركة، بالاسترشاد بالمواصفة ${L2('ISO 2060')}.`, 21);
   pages.forEach((cv, i) => { c = cv.getContext('2d'); text(`صفحة ${i + 1} من ${pages.length}`, W / 2, H - 35, 18, 0, '#3d5a5f', 'center'); });
-  text(CREDIT, W - M, H - 80, 24, 1, TEAL);               // c is the last page here
+  const by = head.by.trim() && 'إعداد: ' + head.by.trim();
+  if (by) text(by, W - M, H - 80, fit(by, 24), 1, TEAL);  // c is the last page here
   return pages;
 }
 // Minimal PDF: each A4 page is one JPEG picture, so Arabic looks the same on every device.
@@ -530,7 +554,7 @@ $('grid').addEventListener('paste', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.type === 'checkbox') return;
-  e.preventDefault(); const f = [...document.querySelectorAll('#inp input')], n = f[f.indexOf(e.target) + 1]; n ? n.focus() : e.target.blur();
+  e.preventDefault(); const f = [...document.querySelectorAll('#inp input')].filter(x => !x.closest('#hdr') === !e.target.closest('#hdr')), n = f[f.indexOf(e.target) + 1]; n ? n.focus() : e.target.blur();
 });
 $('flags').addEventListener('change', e => { st.ov = { ...st.ov, [e.target.dataset.i]: e.target.checked }; render(); });
 $('chips').onclick = e => { if (e.target.dataset.u) { unit = +e.target.dataset.u; render(); } };
