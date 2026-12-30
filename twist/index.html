@@ -86,7 +86,7 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px}
   <div class="top">
     <div><label for="len">طول العينة على الجهاز (سم)</label><input id="len" inputmode="decimal" autocomplete="off" dir="ltr"></div>
     <div><label for="lot">اسم الخيط أو رقم اللوط</label><input id="lot" autocomplete="off" placeholder="اختياري، يظهر في التقرير"></div>
-    <div class="all"><span class="lb" id="mL">طريقة الاختبار</span><div class="seg" id="method" role="group" aria-labelledby="mL"><button data-v="direct">فك البرم</button><button data-v="retwist">فك وإعادة برم</button></div></div>
+    <div class="all"><span class="lb" id="mL">نوع الخيط وطريقة الاختبار</span><div class="seg" id="method" role="group" aria-labelledby="mL"><button data-v="retwist">سنجل (فك وبرم)</button><button data-v="direct">مزوي (فك فقط)</button></div><p class="note" id="mNote"></p></div>
     <div><span class="lb" id="dL">اتجاه البرم</span><div class="seg" id="dir" role="group" aria-labelledby="dL"><button data-v="Z">Z</button><button data-v="S">S</button></div></div>
     <div><label for="count">نمرة الخيط</label><div class="cnt"><input id="count" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="اختياري"><select id="cu" aria-label="وحدة نمرة الخيط"></select></div></div>
   </div>
@@ -133,8 +133,8 @@ const UNITS = [
 ];
 const RAW = 3;                                             // the raw counter reading in UNITS
 const METHODS = {
-  direct: { k: 1, ar: 'فك البرم', iso: 'ISO 2061:2015' },
-  retwist: { k: 2, ar: 'فك وإعادة برم', iso: 'ISO 17202' }  // the counter shows the twist twice
+  direct: { k: 1, ar: 'مزوي (فك فقط)', iso: 'ISO 2061:2015', why: 'العداد بيعد الفك بس' },
+  retwist: { k: 2, ar: 'سنجل (فك وبرم)', iso: 'ISO 17202', why: 'العداد بيعد الفك والبرم' }  // the counter shows the twist twice
 };
 const COUNTS = {                                           // yarn count to tex
   tex: c => c, dtex: c => c / 10, Denier: c => c / 9, Ne: c => 590.5412 / c, Nm: c => 1000 / c
@@ -269,6 +269,8 @@ $('grid').innerHTML = '<b></b>' + [1, 2, 3, 4, 5].map(i => `<b>قراءة ${i}</
 $('cu').innerHTML = Object.keys(COUNTS).map(k => `<option>${k}</option>`).join('');
 $('chips').innerHTML = UNITS.map((u, i) => `<button data-u="${i}">${u.en}</button>`).join('');
 
+// Reading to turns per metre in words: 50 cm gives x 1 for single yarn and x 2 for plied yarn.
+const factor = () => { const L = parse(st.len), x = L && +(100 / (L * METHODS[st.method].k)).toFixed(4); return !x ? '' : x === 1 ? 'القراءة كما هي' : `القراءة × ${L2(x)}`; };
 function press() {
   for (const k of ['method', 'dir']) document.querySelectorAll(`#${k} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[k]));
 }
@@ -387,6 +389,8 @@ function render() {
     $('w' + i).className = s.trim() && !parse(s) ? 'bad' : f?.ex ? 'out' : f ? 'sus' : '';
   });
   for (const k of ['len', 'count']) $(k).className = st[k].trim() && !parse(st[k]) ? 'bad' : '';
+  const M = METHODS[st.method], how = factor();
+  $('mNote').textContent = `أدخل قراءة الجهاز كما هي. ${M.why}${how ? `، فمع عينة ${L2(clean(st.len))} سم: البرم في المتر = ${how}${how.includes('×') ? '، والبرنامج بيحسبها لوحده' : ''}` : ''}. المواصفة: ${L2(M.iso)}.`;
   $('msg').textContent = bad ? `${bad} خانة فيها قيمة غير صحيحة ومش محسوبة.` : !parse(st.len) ? 'اكتب طول العينة على الجهاز بالسنتيمتر.' : n < N ? `دخلت ${n} من ${N} قراءة.` : `كل القراءات الـ ${N} اتدخلت.`;
   $('pdf').disabled = !a; $('link').hidden = true;
   $('res').hidden = !a;
@@ -414,7 +418,7 @@ function render() {
 /* ---------- PDF ---------- */
 // Test data shown in the report, for guidance only: the standard is named, compliance is not claimed.
 const testRows = a => [
-  ['طريقة الاختبار', METHODS[st.method].ar], ['طول العينة على الجهاز', L2(a.len)], ['اتجاه البرم', L2(st.dir)],
+  ['نوع الخيط والطريقة', `${METHODS[st.method].ar}، البرم في المتر = ${factor()}`], ['طول العينة على الجهاز', L2(a.len)], ['اتجاه البرم', L2(st.dir)],
   ...(a.tex ? [['نمرة الخيط', L2(clean(st.count) + ' ' + st.cu)]] : [])
 ];
 function reportPages(a) {
