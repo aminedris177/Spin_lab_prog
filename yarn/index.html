@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حساب نمرة الخيط وتحليل التشتت</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#e3efef;color:#0b2f35;font:16px/1.5 "Segoe UI",Tahoma,Arial,sans-serif}
+header{background:#0d4a52;color:#fff}
+header>div{max-width:1100px;margin:auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{margin:0;font-size:21px;line-height:1.35;text-wrap:balance}
+header p{margin:2px 0 0;font-size:14px;font-weight:600;color:#ffcf8f}
+header svg{width:50px;height:54px;flex:none}
+main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+section{background:#fff;border-radius:14px;padding:14px}
+h2{margin:0 0 10px;font-size:18px}
+label{font-weight:600;font-size:14px}
+input{width:100%;height:46px;border:1.5px solid #7fa3a8;border-radius:8px;background:#f1f7f7;color:#0b2f35;font:600 16px "Segoe UI",Tahoma,Arial,sans-serif;padding:0 10px}
+input::placeholder{color:#5d7a7e;font-weight:400}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:5px;align-items:center;text-align:center}
+.grid b{font-size:13px;font-weight:600}
+.grid input{padding:0 1px;text-align:center;direction:ltr}
+input.bad{border-color:#c4161c;background:#fff}
+input.out{background:#fbd9d9;border-color:#c4161c;text-decoration:line-through}
+input.sus{background:#ffe9c4;border-color:#b56a00}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{padding:0 4px}
+.seg [aria-pressed=true]{background:#0d4a52;color:#fff}
+#mode{margin-bottom:14px}#mode button{min-height:50px;font-size:17px}
+.lenrow{display:grid;gap:6px}.carpet .lenrow{grid-template-columns:minmax(0,1fr) 104px}
+.carpet .top{grid-template-columns:minmax(0,1fr)}
+.carpet .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,a.btn{min-height:46px;padding:8px 16px;border:1.5px solid #0d4a52;border-radius:9px;background:#fff;color:#0d4a52;font:600 16px "Segoe UI",Tahoma,Arial,sans-serif;cursor:pointer;text-decoration:none}
+button.main{background:#f2a03d;border-color:#f2a03d;color:#07343a;flex:1}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #f2a03d;outline-offset:1px}
+#msg{margin:10px 0 0;font-size:15px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.cards div{background:#ffe2b8;border-radius:10px;padding:8px 12px}
+.cards span{display:block;font-size:14px;font-weight:600}
+.cards strong{display:block;font-size:25px;line-height:1.2;direction:ltr;text-align:right}
+.cards small{font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;border-bottom:1px solid #cfdfe0;text-align:center}
+th{font-size:13px;background:#eef5f5}
+th:first-child,td:first-child{text-align:right;font-weight:600}
+#samp td{white-space:nowrap}
+@media(max-width:600px){#samp{font-size:12.5px}#samp th{font-size:12px}#samp th,#samp td{padding-inline:1px}.btns button{padding:8px 13px}.grid{gap:4px}.grid input{padding:0;letter-spacing:-.7px}}
+td:not(:first-child){direction:ltr}
+.chips{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:4px}
+.chips button{padding:0;min-height:44px;font-size:14px}
+.chips [aria-pressed=true]{background:#0d4a52;color:#fff}
+canvas{display:block;width:100%}
+#flags label{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;margin-bottom:6px;border-radius:9px;background:#fbe9e9;font-size:15px}
+#flags label.s{background:#fff1d9}
+#flags input{width:24px;height:24px;flex:none;accent-color:#c4161c}
+ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px}
+.note{font-size:14px;color:#3d5a5f;margin:8px 0 0}
+#res{display:contents}
+[hidden]{display:none!important}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wide{grid-column:1/-1}}
+.home{display:grid;justify-items:center;flex:none;font-size:13px;font-weight:600;text-decoration:none;color:inherit;min-width:48px}
+</style>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="theme-color" content="#0d4a52">
+</head>
+<body>
+<header><div>
+  <div><h1>حساب نمرة الخيط وتحليل التشتت</h1><p>إعداد المهندس أمين إدريس</p></div>
+  <a class="home" href="../"><svg viewBox="0 0 50 54" aria-hidden="true"><path d="M17 3h16l10 42H7z" fill="#f2a03d"/><path d="M15 11l20 5M13 19l24 6M11 27l28 7M9 35l32 8M35 9L14 16M37 18l-26 9M39 28L9 38M41 37L15 45" stroke="#0d4a52" stroke-width="1.6" fill="none"/><path d="M4 45h42v6H4z" fill="#fff"/></svg>الرئيسية</a>
+</div></header>
+<main>
+<section class="wide" id="inp">
+  <div class="seg" id="mode"><button data-m="full">تحليل كامل</button><button data-m="carpet">عينة سجاد</button></div>
+  <h2>أوزان العينات بالجرام</h2>
+  <div class="top">
+    <div><label for="len" id="lenL">طول العينة (متر)</label><div class="lenrow"><input id="len" inputmode="decimal" autocomplete="off" dir="ltr"><div class="seg" id="lu" hidden><button data-l="cm">سم</button><button data-l="mm">ملي</button></div></div></div>
+    <div><label for="lot">اسم الخيط أو رقم اللوط</label><input id="lot" autocomplete="off" placeholder="اختياري، يظهر في التقرير"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="note" id="cnote" hidden>اكتب أي عدد من القراءات. قيس الخيط مفرود من غير شد، ونضفه من لاصق ضهر السجادة قبل الوزن.</p>
+  <p id="msg" role="status"></p>
+  <div class="btns">
+    <button class="main" id="pdf" disabled>تقرير PDF</button>
+    <button id="more" hidden>+ 5 قراءات</button>
+    <button id="demo">مثال</button>
+    <button id="clear">مسح</button>
+    <button id="undo" hidden>تراجع</button>
+    <a class="btn" id="link" hidden>فتح التقرير</a>
+  </div>
+</section>
+<div id="res" hidden>
+<section class="wide"><h2 id="hCount">النمرة</h2><div class="cards" id="cards"></div>
+<p class="note" id="chipsL">نظام النمرة للرسم والجداول والتقرير:</p><div class="chips" id="chips"></div></section>
+<section><h2>القراءات المطلوب استبعادها</h2><div id="flags"></div></section>
+<section><h2>تحليل النتائج</h2><ul id="ana"></ul></section>
+<section class="wide" id="sChart"><h2 id="hChart">توزيع القراءات</h2><canvas id="chart" role="img" aria-label="توزيع القراءات حول المتوسط"></canvas><p class="note" id="tip">اضغط على أي نقطة لمعرفة قيمتها.</p></section>
+<section id="sDisp"><h2 id="hDisp">مقاييس التشتت</h2><table id="disp"></table></section>
+<section id="sSamp"><h2 id="hSamp">مقارنة العينات الخمس بعد الاستبعاد</h2><table id="samp"></table><p class="note" id="aov"></p></section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const G = 5, R = 5, N = G * R, ALPHA = 0.05;
+const INK = '#0b2f35', TEAL = '#0d4a52', RED = '#c4161c', AMBER = '#b56a00', LINE = '#cfdfe0';
+const CREDIT = 'إعداد المهندس أمين إدريس', TITLE = 'حساب نمرة الخيط وتحليل التشتت';
+
+/* ---------- units: weight w (g) of a length L (m) ---------- */
+const UNITS = [
+  { k: 'dtex', ar: 'ديتكس', en: 'dtex', f: (w, L) => w / L * 10000 },
+  { k: 'den', ar: 'دنير', en: 'Denier', f: (w, L) => w / L * 9000 },
+  { k: 'ne', ar: 'إنجليزي قطن', en: 'Ne', f: (w, L) => 0.5905412 * L / w },  // 840 yd per lb
+  { k: 'nm', ar: 'متري', en: 'Nm', f: (w, L) => L / w },
+  { k: 'gm', ar: 'جرام على المتر', en: 'g/m', f: (w, L) => w / L },
+  { k: 'g', ar: 'الوزن بالجرام', en: 'g', f: w => w }
+];
+
+/* ---------- statistics ---------- */
+const sum = a => a.reduce((s, x) => s + x, 0), mean = a => sum(a) / a.length;
+const variance = a => { const m = mean(a); return sum(a.map(x => (x - m) ** 2)) / (a.length - 1); };
+const sd = a => Math.sqrt(variance(a));
+function quant(a, p) {
+  const s = [...a].sort((x, y) => x - y), h = (s.length - 1) * p, i = Math.floor(h);
+  return s[i] + (h - i) * ((s[i + 1] ?? s[i]) - s[i]);
+}
+function lgam(x) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.001208650973866179, -0.000005395239384953];
+  let y = x, t = x + 5.5, s = 1.000000000190015;
+  t -= (x + 0.5) * Math.log(t);
+  for (const k of c) s += k / ++y;
+  return -t + Math.log(2.5066282746310005 * s / x);
+}
+function betaCF(a, b, x) {
+  const fix = v => Math.abs(v) < 1e-300 ? 1e-300 : v;
+  let c = 1, d = 1 / fix(1 - (a + b) * x / (a + 1)), h = d;
+  for (let m = 1; m < 300; m++) {
+    let q = m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m));
+    d = 1 / fix(1 + q * d); c = fix(1 + q / c); h *= d * c;
+    q = -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1));
+    d = 1 / fix(1 + q * d); c = fix(1 + q / c); h *= d * c;
+    if (Math.abs(d * c - 1) < 1e-13) break;
+  }
+  return h;
+}
+function betai(a, b, x) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const k = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? k * betaCF(a, b, x) / a : 1 - k * betaCF(b, a, 1 - x) / b;
+}
+// t value whose upper tail is q
+function tq(q, df) {
+  let lo = 0, hi = 1e4;
+  for (let i = 0; i < 90; i++) { const t = (lo + hi) / 2; betai(df / 2, 0.5, df / (df + t * t)) / 2 > q ? lo = t : hi = t; }
+  return (lo + hi) / 2;
+}
+// Generalized ESD (repeated Grubbs) test. Returns positions of the outliers in a.
+function esd(a, alpha = ALPHA, max) {
+  const n = a.length;
+  max ??= n >= 15 ? 5 : 1;
+  if (n < 7) return [];
+  const left = a.map((x, i) => ({ x, i })), gone = [];
+  let found = 0;
+  for (let i = 1; i <= max; i++) {
+    const v = left.map(o => o.x), m = mean(v), s = sd(v);
+    if (!(s > Math.abs(m) * 1e-12)) break;
+    let k = 0;
+    left.forEach((o, j) => { if (Math.abs(o.x - m) > Math.abs(left[k].x - m)) k = j; });
+    const r = Math.abs(left[k].x - m) / s, t = tq(alpha / (2 * (n - i + 1)), n - i - 1);
+    const lim = (n - i) * t / Math.sqrt((n - i - 1 + t * t) * (n - i + 1));
+    gone.push(left.splice(k, 1)[0].i);
+    if (r > lim) found = i;
+  }
+  return gone.slice(0, found);
+}
+// Most repeated weight(s); empty when no weight repeats.
+function modes(ws) {
+  const m = new Map(); ws.forEach(w => m.set(w, (m.get(w) || 0) + 1));
+  const top = Math.max(...m.values());
+  return top < 2 ? [] : [...m].filter(e => e[1] === top).map(e => e[0]).sort((a, b) => a - b);
+}
+function describe(ws, L, u) {
+  const v = ws.map(w => u.f(w, L)), n = v.length, s = sd(v), m = mean(v), c = u.f(mean(ws), L);
+  const se = s / Math.sqrt(n), e = tq(0.025, n - 1) * se, md = mean(v.map(x => Math.abs(x - m)));
+  return { n, count: c, mode: modes(ws).map(w => u.f(w, L)), median: quant(v, .5), min: Math.min(...v), max: Math.max(...v), range: Math.max(...v) - Math.min(...v),
+    var: s * s, sd: s, cv: s / m * 100, se, lo: c - e, hi: c + e, e: e / m * 100, md, pmd: md / m * 100, q1: quant(v, .25), q3: quant(v, .75) };
+}
+function anova(groups) {
+  const g = groups.filter(a => a.length), all = g.flat(), d1 = g.length - 1, d2 = all.length - g.length;
+  if (d1 < 1 || d2 < 1) return null;
+  const M = mean(all), sb = sum(g.map(a => a.length * (mean(a) - M) ** 2)), sw = sum(g.map(a => sum(a.map(x => (x - mean(a)) ** 2))));
+  if (!(sw > 1e-15 * M * M)) return null;
+  const F = sb / d1 / (sw / d2);
+  return { F, d1, d2, p: betai(d2 / 2, d1 / 2, d2 / (d2 + d1 * F)), within: Math.sqrt(sw / d2) / M * 100 };
+}
+
+/* ---------- formatting ---------- */
+function num(x) {
+  if (!isFinite(x)) return '-';
+  const a = Math.abs(x);
+  return a < 1e-15 ? '0' : a < 1e-4 ? x.toExponential(2) : x.toFixed(a >= 1000 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : a >= .1 ? 4 : a >= .001 ? 5 : 6);
+}
+const pct = x => isFinite(x) ? x.toFixed(2) + '%' : '-';
+const L2 = s => '\u2066' + s + '\u2069';            // keep numbers left-to-right inside Arabic text
+const where = i => mode === 'carpet' ? `قراءة ${i + 1}` : `عينة ${Math.floor(i / R) + 1}، قراءة ${i % R + 1}`;
+
+/* ---------- state ---------- */
+const KEY = 'yarn-count-25';
+const blank = () => ({ len: '', lot: '', w: Array(N).fill(''), ov: {}, lu: 'cm', n: 5 });
+const LU = { m: [1, 'm'], cm: [0.01, 'cm'], mm: [0.001, 'mm'] };
+const FULL_LEN = '50';                                     // default length in metres, full analysis
+const data = { full: { ...blank(), len: FULL_LEN }, carpet: blank() };           // each mode keeps its own readings
+let mode = 'full', st, prev = null, unit = 0, A = null, hits = [];
+try {
+  const o = JSON.parse(localStorage.getItem(KEY));
+  const ok = d => d && Array.isArray(d.w) && d.w.length === N;
+  if (ok(o)) Object.assign(data.full, o);                  // saved by the first version
+  else if (o) { for (const m of ['full', 'carpet']) if (ok(o[m])) Object.assign(data[m], o[m]); if (o.mode === 'carpet') mode = 'carpet'; }
+} catch (e) {}
+data.full.len ||= FULL_LEN;
+st = data[mode];
+const clean = s => s.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[٫,،]/g, '.').trim();
+const parse = s => { const c = clean(s); return /^(\d+\.?\d*|\.\d+)$/.test(c) && +c > 0 ? +c : null; };
+
+function buildGrid() {
+  const box = (i, l) => `<input id="w${i}" inputmode="decimal" autocomplete="off" aria-label="وزن ${l}">`;
+  $('grid').innerHTML = mode === 'carpet'
+    ? Array.from({ length: st.n / 5 }, (_, k) => [0, 1, 2, 3, 4].map(j => `<b>${k * 5 + j + 1}</b>`).join('') + [0, 1, 2, 3, 4].map(j => box(k * 5 + j, 'قراءة ' + (k * 5 + j + 1))).join('')).join('')
+    : '<b></b>' + [1, 2, 3, 4, 5].map(i => `<b>قراءة ${i}</b>`).join('') + Array.from({ length: G }, (_, g) => `<b>عينة ${g + 1}</b>` +
+      Array.from({ length: R }, (_, k) => box(g * R + k, `عينة ${g + 1} قراءة ${k + 1}`)).join('')).join('');
+}
+$('chips').innerHTML = UNITS.map((u, i) => `<button data-u="${i}">${u.k === 'den' ? 'den' : u.en}</button>`).join('');
+
+function fill() {
+  const c = mode === 'carpet';
+  $('inp').classList.toggle('carpet', c);
+  $('lenL').textContent = c ? 'طول الخيط' : 'طول العينة (متر)';
+  $('lu').hidden = $('cnote').hidden = !c;
+  $('more').hidden = !c || st.n >= N;
+  document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  document.querySelectorAll('#lu button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === st.lu));
+  buildGrid();
+  $('len').value = st.len; $('lot').value = st.lot;
+  st.w.forEach((v, i) => { if ($('w' + i)) $('w' + i).value = v; });
+}
+
+/* ---------- analysis ---------- */
+function analyse() {
+  const carpet = mode === 'carpet', lu = LU[carpet ? st.lu : 'm'], L = parse(st.len) * lu[0], pts = [];
+  st.w.forEach((s, i) => { const w = parse(s); if (w) pts.push({ i, w }); });
+  if (!L || pts.length < (carpet ? 1 : 3)) return null;
+  const ws = pts.map(p => p.w), hit = new Set(esd(ws).map(k => pts[k].i));
+  const q1 = quant(ws, .25), q3 = quant(ws, .75), k = 1.5 * (q3 - q1), tiny = mean(ws) * 1e-9;
+  const flags = pts.filter(p => hit.has(p.i) || pts.length >= 7 && (p.w < q1 - k - tiny || p.w > q3 + k + tiny))
+    .map(p => ({ ...p, strong: hit.has(p.i), off: (p.w / quant(ws, .5) - 1) * 100 }));
+  for (const f of flags) f.ex = st.ov[f.i] ?? f.strong;
+  const ex = new Set(flags.filter(f => f.ex).map(f => f.i));
+  const kept = pts.filter(p => !ex.has(p.i)), kw = kept.map(p => p.w);
+  const groups = carpet ? [] : Array.from({ length: G }, (_, g) => kept.filter(p => Math.floor(p.i / R) === g).map(p => p.w));
+  return { L, carpet, len: clean(st.len) + ' ' + lu[1], pts, ws, flags, ex, kept, kw, groups, all: UNITS.map(u => describe(ws, L, u)), fin: UNITS.map(u => describe(kw, L, u)), av: anova(groups) };
+}
+function findings(a) {
+  const f = a.fin, b = a.all, U = UNITS[unit], o = [], strong = a.flags.filter(x => x.strong), sus = a.flags.filter(x => !x.strong);
+  o.push(`النمرة النهائية من ${f[0].n === 1 ? 'قراءة واحدة' : f[0].n === 2 ? 'قراءتين' : f[0].n + (f[0].n < 11 ? ' قراءات' : ' قراءة')}: ${L2(num(f[0].count) + ' dtex')}، ${L2(num(f[1].count) + ' den')}، ${L2('Ne ' + num(f[2].count))}، ${L2('Nm ' + num(f[3].count))}.`);
+  if (!a.flags.length) o.push(a.pts.length < 7 ? 'عدد القراءات أقل من 7، فلا يمكن اختبار القراءات الشاذة.' : 'لا توجد قراءات شاذة، ولا حاجة لاستبعاد أي قراءة.');
+  if (strong.length) o.push(`اختبار القراءات الشاذة حدد ${strong.length === 1 ? 'قراءة واحدة' : 'عدد ' + strong.length + ' قراءات'} للاستبعاد: ${strong.map(x => `${where(x.i)} (${L2(x.w + ' g')})`).join('؛ ')}.`);
+  if (sus.length) o.push(`قراءات مشكوك فيها لم يؤكد الاختبار شذوذها: ${sus.map(x => `${where(x.i)} (${L2(x.w + ' g')})`).join('؛ ')}. يفضل مراجعتها.`);
+  if (a.ex.size) {
+    const d = (f[unit].count / b[unit].count - 1) * 100;
+    o.push(`بعد الاستبعاد تغير معامل الاختلاف CV من ${L2(pct(b[unit].cv))} إلى ${L2(pct(f[unit].cv))}، وتغير المتوسط (${L2(U.en)}) بنسبة ${L2((d > 0 ? '+' : '') + pct(d))}.`);
+  }
+  if (f[0].n === 1) o.push('قراءة واحدة لا تكفي لحساب التشتت أو دقة النتيجة. يفضل أخذ 5 قراءات أو أكثر.');
+  else o.push(`دقة المتوسط عند ثقة 95%: ${L2('±' + pct(f[unit].e))}، أي من ${L2(num(f[unit].lo))} إلى ${L2(num(f[unit].hi) + ' ' + U.en)}.`);
+  if (a.av) {
+    const m = a.groups.map((g, i) => ({ i, m: g.length ? mean(g) : NaN })).filter(x => x.m).sort((x, y) => x.m - y.m), lo = m[0], hi = m.at(-1);
+    o.push(a.av.p < ALPHA
+      ? `يوجد فرق معنوي بين متوسطات العينات الخمس (${L2('p = ' + (a.av.p < .001 ? '< 0.001' : a.av.p.toFixed(3)))}): الأثقل عينة ${hi.i + 1} والأخف عينة ${lo.i + 1}، والفرق بينهما ${L2(pct((hi.m / lo.m - 1) * 100))}. راجع مصدر العينتين.`
+      : `الفروق بين متوسطات العينات الخمس في حدود التشتت العادي (${L2('p = ' + a.av.p.toFixed(3))}).`);
+  }
+  if (strong.length > 2) o.push('عدد القراءات الشاذة كبير. الأفضل إعادة الاختبار بدلا من الاعتماد على الاستبعاد.');
+  if (a.carpet) {
+    // Share of the last digit of the balance in the weight itself
+    const dec = Math.max(...a.pts.map(p => (clean(st.w[p.i]).split('.')[1] || '').length)), e = 10 ** -dec / mean(a.kw) * 100;
+    if (e > 2) o.push(`آخر خانة في قراءة الميزان تساوي ${L2(e.toFixed(1) + '%')} من وزن الخيط، فدقة النمرة محدودة. استخدم ميزانا أدق أو زن عدة أطوال معا واكتب مجموع أطوالها.`);
+  } else if (a.pts.length < N) o.push(`التقرير مبني على ${a.pts.length} قراءة فقط من ${N}.`);
+  return o;
+}
+const modeText = d => !d.mode.length ? 'لا يوجد' : d.mode.length > 2 ? 'متعدد' : d.mode.map(num).join(' / ');
+const ROWS = [
+  ['عدد القراءات', d => d.n], ['المتوسط', d => num(d.count)], ['الوسيط', d => num(d.median)], ['المنوال', modeText],
+  ['أقل قراءة', d => num(d.min)], ['أعلى قراءة', d => num(d.max)],
+  ['الانحراف المعياري SD', d => num(d.sd)], ['معامل الاختلاف CV%', d => pct(d.cv)],
+  ['حد الثقة الأدنى 95%', d => num(d.lo)], ['حد الثقة الأعلى 95%', d => num(d.hi)]
+];
+const sampRows = a => a.groups.map((g, i) => {
+  if (!g.length) return [i + 1, 0, '-', '-', '-', '-', '-'];
+  const d = describe(g, a.L, UNITS[unit]);
+  return [i + 1, d.n, num(d.count), num(d.sd), pct(d.cv), num(d.min), num(d.max)];
+});
+const SAMPH = ['العينة', 'العدد', 'المتوسط', 'SD', 'CV%', 'أقل', 'أعلى'];
+const aovText = a => a.av ? `تحليل التباين: ${L2(`F(${a.av.d1}, ${a.av.d2}) = ${a.av.F.toFixed(2)}`)}، ${L2('p = ' + a.av.p.toFixed(4))}. ‏CV داخل العينات ${L2(pct(a.av.within))}.` : '';
+
+/* ---------- chart, shared by the page and the PDF ---------- */
+function drawChart(c, a, x0, y0, W, H, fs) {
+  const u = w => UNITS[unit].f(w, a.L), d = a.fin[unit], m = d.count, lo2 = m - 2 * d.sd, hi2 = m + 2 * d.sd, pos = [];
+  const v = a.ws.map(u); let lo = Math.min(...v, lo2), hi = Math.max(...v, hi2);
+  if (hi - lo < m * 1e-6) { lo = m * .99; hi = m * 1.01; }
+  const pad = (hi - lo) * .1; lo -= pad; hi += pad;
+  const raw = (hi - lo) / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(k => k * p10 >= raw) * p10;
+  const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)), font = (s, b) => c.font = `${b ? 700 : 400} ${s}px "Segoe UI",Tahoma,Arial,sans-serif`;
+  const l = x0 + fs * (dec > 3 ? 4.6 : 3.6), r = x0 + W - fs * 3.7, t = y0 + fs, bt = y0 + H - fs * 2, Y = q => bt - (q - lo) / (hi - lo) * (bt - t);
+  c.save(); c.direction = 'ltr'; c.textBaseline = 'middle'; c.lineWidth = fs / 14;
+  for (let q = Math.ceil(lo / step) * step; q <= hi; q += step) {
+    c.strokeStyle = '#e3ecec'; c.beginPath(); c.moveTo(l, Y(q)); c.lineTo(r, Y(q)); c.stroke();
+    font(fs * .85); c.fillStyle = '#3d5a5f'; c.textAlign = 'right'; c.fillText(q.toFixed(dec), l - fs * .4, Y(q));
+  }
+  const gw = (r - l) / G, cw = (r - l) / a.pts.length;
+  if (a.carpet) a.pts.forEach((p, j) => { c.textAlign = 'center'; font(fs * .85, 1); c.fillStyle = INK; c.fillText(p.i + 1, l + (j + .5) * cw, bt + fs); });
+  else for (let g = 0; g < G; g++) {
+    if (g) { c.strokeStyle = LINE; c.beginPath(); c.moveTo(l + g * gw, t); c.lineTo(l + g * gw, bt); c.stroke(); }
+    c.direction = 'rtl'; c.textAlign = 'center'; font(fs * .9, 1); c.fillStyle = INK; c.fillText('عينة ' + (g + 1), l + (g + .5) * gw, bt + fs); c.direction = 'ltr';
+  }
+  const near = Math.abs(Y(m) - Y(hi2)) < fs * 1.1;
+  for (const [q, s, dash] of [[m, 'Mean', 0], [hi2, '+2SD', 1], [lo2, '-2SD', 1]]) {
+    c.setLineDash(dash ? [fs * .5, fs * .4] : []); c.strokeStyle = TEAL; c.lineWidth = fs / (dash ? 11 : 7);
+    c.beginPath(); c.moveTo(l, Y(q)); c.lineTo(r, Y(q)); c.stroke();
+    if (!near || !dash) { font(fs * .85, 1); c.fillStyle = INK; c.textAlign = 'left'; c.fillText(s, r + fs * .4, Y(q)); }
+  }
+  c.setLineDash([]);
+  for (const [j, p] of a.pts.entries()) {
+    const g = Math.floor(p.i / R), x = a.carpet ? l + (j + .5) * cw : l + g * gw + (p.i % R + .5) * gw / R, y = Y(u(p.w)), k = fs * .38;
+    pos.push({ x, y, p });
+    if (a.ex.has(p.i)) {
+      c.strokeStyle = RED; c.lineWidth = fs / 5; c.beginPath(); c.moveTo(x - k, y - k); c.lineTo(x + k, y + k); c.moveTo(x + k, y - k); c.lineTo(x - k, y + k); c.stroke();
+      font(fs * .85, 1); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(num(u(p.w)), x, y + (y - t > fs * 1.6 ? -fs : fs));
+    } else { c.beginPath(); c.arc(x, y, k, 0, 7); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(x, y, k * .85, 0, 7); c.fillStyle = '#167a88'; c.fill(); }
+  }
+  c.restore(); return pos;
+}
+function pageChart() {
+  if (!A) return;
+  const cv = $('chart'), W = cv.clientWidth, H = W < 600 ? 250 : 320, k = devicePixelRatio || 1;
+  if (!W) return;
+  cv.width = W * k; cv.height = H * k; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'); c.scale(k, k); hits = drawChart(c, A, 0, 0, W, H, 13);
+}
+
+/* ---------- page ---------- */
+function table(head, rows) {
+  return `<thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+function render() {
+  const a = A = analyse(), n = st.w.filter(parse).length, bad = st.w.filter((s, i) => s.trim() && !parse(s)).length;
+  st.w.forEach((s, i) => {
+    if (!$('w' + i)) return;
+    const f = a?.flags.find(x => x.i === i);
+    $('w' + i).className = s.trim() && !parse(s) ? 'bad' : f?.ex ? 'out' : f ? 'sus' : '';
+  });
+  $('len').className = st.len.trim() && !parse(st.len) ? 'bad' : '';
+  $('msg').textContent = bad ? `${bad} خانة فيها قيمة غير صحيحة ومش محسوبة.` : !parse(st.len) ? (mode === 'carpet' ? 'اكتب طول الخيط واختار سم أو ملي.' : 'اكتب طول العينة بالمتر.') : mode === 'carpet' ? (n ? `عدد القراءات المحسوبة: ${n}.` : 'اكتب وزن قراءة واحدة على الأقل.') : n < N ? `دخلت ${n} من ${N} قراءة.` : `كل القراءات الـ ${N} اتدخلت.`;
+  $('pdf').disabled = !a; $('link').hidden = true;
+  $('res').hidden = !a;
+  try { localStorage.setItem(KEY, JSON.stringify({ mode, ...data })); } catch (e) {}
+  if (!a) return;
+  $('sSamp').hidden = a.carpet; $('sDisp').hidden = a.pts.length < 2; $('sChart').hidden = a.pts.length < 3;
+  $('hCount').textContent = a.ex.size ? 'النمرة بعد الاستبعاد' : 'النمرة';
+  $('cards').innerHTML = UNITS.slice(0, 5).map((u, i) => `<div><span>${u.ar} (${u.en})</span><strong>${num(a.fin[i].count)}</strong>${a.ex.size ? `<small>قبل الاستبعاد: ${L2(num(a.all[i].count))}</small>` : ''}</div>`).join('') +
+    `<div><span>معامل الاختلاف CV</span><strong>${pct(a.fin[0].cv)}</strong>${a.ex.size ? `<small>قبل الاستبعاد: ${L2(pct(a.all[0].cv))}</small>` : ''}</div>`;
+  $('flags').innerHTML = (a.flags.map(f => `<label class="${f.strong ? '' : 's'}"><input type="checkbox" data-i="${f.i}"${f.ex ? ' checked' : ''}><span>${where(f.i)}: ${L2(f.w + ' g')} (${L2((f.off > 0 ? '+' : '') + f.off.toFixed(1) + '%')} عن الوسيط)<br>${f.strong ? 'شاذة، مطلوب استبعادها' : 'مشكوك فيها، راجعها'}</span></label>`).join('') ||
+    `<p>${a.pts.length < 7 ? 'محتاج 7 قراءات على الأقل لاختبار القراءات الشاذة.' : 'مفيش قراءات مطلوب استبعادها.'}</p>`) +
+    `<p class="note">${a.flags.length ? 'علامة الصح معناها مستبعدة من الحساب، وتقدر تغيرها. ' : ''}الاختبار: Generalized ESD (‏Grubbs متكرر) عند مستوى معنوية 5%. المشكوك فيها بطريقة IQR × 1.5.</p>`;
+  $('ana').innerHTML = findings(a).map(t => `<li>${t}</li>`).join('');
+  document.querySelectorAll('#chips button').forEach((b, i) => b.setAttribute('aria-pressed', i === unit));
+  const un = ` (${L2(UNITS[unit].en)})`;
+  $('hChart').textContent = 'توزيع القراءات' + un; $('hDisp').textContent = 'مقاييس التشتت' + un; $('hSamp').textContent = 'مقارنة العينات الخمس بعد الاستبعاد' + un;
+  $('tip').textContent = 'اضغط على أي نقطة لمعرفة قيمتها.';
+  $('disp').innerHTML = table(['المقياس', 'كل القراءات', 'بعد الاستبعاد'], ROWS.map(([t, f]) => [t, f(a.all[unit]), f(a.fin[unit])]));
+  const sr = sampRows(a);
+  if (!a.carpet) $('samp').innerHTML = table(SAMPH, sr);
+  $('aov').textContent = aovText(a);
+  pageChart();
+}
+
+/* ---------- PDF ---------- */
+function reportPages(a) {
+  const K = 1.5, W = 1240, H = 1754, M = 70, pages = []; let c, y;
+  const font = (s, b) => c.font = `${b ? 700 : 400} ${s}px "Segoe UI",Tahoma,Arial,sans-serif`;
+  const text = (s, x, yy, size, b, col = INK, al = 'right') => { font(size, b); c.fillStyle = col; c.textAlign = al; c.fillText(s, x, yy); };
+  const d = new Date(), date = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, 0)}/${String(d.getDate()).padStart(2, 0)}`;
+  const page = () => {
+    const cv = document.createElement('canvas'); cv.width = W * K; cv.height = H * K; c = cv.getContext('2d'); c.scale(K, K);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.direction = 'rtl'; c.textBaseline = 'middle';
+    c.fillStyle = TEAL; c.fillRect(0, 0, W, 120);
+    text(a.carpet ? 'تقرير نمرة خيط من عينة سجاد' : 'تقرير ' + TITLE, W - M, 45, 34, 1, '#fff'); text(CREDIT, W - M, 88, 22, 1, '#ffcf8f'); text(L2(date), M, 60, 22, 0, '#fff', 'left');
+    pages.push(cv); y = 158;
+  };
+  const h = s => { text(s, W - M, y, 25, 1, TEAL); y += 26; };
+  const tab = (head, rows, w, rh, fs, mark) => {
+    const T = W - 2 * M, S = sum(w);
+    [head, ...rows].forEach((r, ri) => {
+      if (!ri) { c.fillStyle = '#e3efef'; c.fillRect(M, y, T, rh); }
+      let x = W - M;
+      r.forEach((s, i) => {
+        const cw = T * w[i] / S, k = ri && mark?.(ri - 1, i);
+        if (k) { c.fillStyle = k; c.fillRect(x - cw, y, cw, rh); }
+        text(i && ri && /^[\de.+\-–%\/ ]+$/.test(s) ? L2(s) : String(s), i ? x - cw / 2 : x - 10, y + rh / 2, fs, !ri || !i, INK, i ? 'center' : 'right'); x -= cw;
+      });
+      y += rh; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(M, y); c.lineTo(W - M, y); c.stroke();
+    });
+    y += 32;
+  };
+  const para = (s, fs) => {
+    font(fs); let line = '', first = true;
+    const put = () => { if (first) text('•', W - M, y, fs, 1, TEAL); text(line, W - M - 24, y, fs); y += fs * 1.6; first = false; };
+    for (const w of s.split(' ')) { font(fs); if (line && c.measureText(line + ' ' + w).width > W - 2 * M - 30) { put(); line = w; } else line = line ? line + ' ' + w : w; }
+    put(); y += 4;
+  };
+  page();
+  let lot = st.lot.trim(); font(22);
+  while (lot && c.measureText(lot).width > 520) lot = lot.slice(0, -1);
+  text(`الخيط / اللوط: ${lot || '-'}`, W - M, y, 22, 1); text(`${a.carpet ? 'طول الخيط' : 'طول العينة'}: ${L2(a.len)}   عدد القراءات: ${a.pts.length}   المستبعد: ${a.ex.size}`, M, y, 22, 1, INK, 'left'); y += 48;
+  h('أوزان العينات بالجرام');
+  if (a.carpet) {
+    const nr = Math.ceil((a.pts.at(-1).i + 1) / 5);
+    tab(['القراءات', '1', '2', '3', '4', '5'], Array.from({ length: nr }, (_, g) => [`من ${g * 5 + 1} إلى ${g * 5 + 5}`, ...st.w.slice(g * 5, g * 5 + 5).map(s => parse(s) ? clean(s) : '-')]),
+      [1.2, 1, 1, 1, 1, 1], 36, 20, (g, i) => { const f = i && a.flags.find(f => f.i === g * 5 + i - 1); return f && (f.ex ? '#f7c4c4' : '#ffe2b8'); });
+  } else tab(['العينة', 'قراءة 1', 'قراءة 2', 'قراءة 3', 'قراءة 4', 'قراءة 5'], Array.from({ length: G }, (_, g) => ['عينة ' + (g + 1), ...st.w.slice(g * R, g * R + R).map(s => parse(s) ? clean(s) : '-')]),
+    [1.2, 1, 1, 1, 1, 1], 36, 20, (g, i) => { const f = i && a.flags.find(f => f.i === g * R + i - 1); return f && (f.ex ? '#f7c4c4' : f ? '#ffe2b8' : ''); });
+  if (a.flags.length || !a.carpet) { y -= 14; text('أحمر: قراءة مستبعدة.   برتقالي: قراءة مشكوك فيها لم تستبعد.', W - M, y, 18, 0, '#3d5a5f'); y += 42; }
+  h(a.ex.size ? 'النمرة بكل الأنظمة بعد الاستبعاد' : 'النمرة بكل الأنظمة');
+  tab(['النظام', 'قبل الاستبعاد', 'بعد الاستبعاد', 'SD', 'CV%', 'أقل', 'أعلى'], UNITS.map((u, i) => i === 5 ? null : [`${u.ar} (${u.en})`, num(a.all[i].count), num(a.fin[i].count), num(a.fin[i].sd), pct(a.fin[i].cv), num(a.fin[i].min), num(a.fin[i].max)]).filter(Boolean),
+    [2.1, 1.2, 1.2, 1, 1, 1, 1], 38, 20, (r, i) => i === 2 && '#ffe2b8');
+  if (a.pts.length > 1) h('مقاييس التشتت قبل وبعد الاستبعاد');
+  const UE = UNITS[unit].en, wt = unit !== 5;
+  if (a.pts.length > 1) tab(['المقياس', `${L2(UE)} قبل`, `${L2(UE)} بعد`, ...(wt ? ['الوزن (g) قبل', 'الوزن (g) بعد'] : [])], ROWS.map(([t, f]) => [t, f(a.all[unit]), f(a.fin[unit]), ...(wt ? [f(a.all[5]), f(a.fin[5])] : [])]), wt ? [2, 1.2, 1.2, 1.2, 1.2] : [2, 1.5, 1.5], 38, 20);
+  if (a.pts.length > 2) {
+  page();
+  h(`توزيع القراءات (${L2(UE)})`); drawChart(c, a, M, y, W - 2 * M, 400, 20); y += 420;
+  text('× قراءة مستبعدة.   Mean و SD محسوبان بعد الاستبعاد.', W - M, y, 18, 0, '#3d5a5f'); y += 46;
+  }
+  if (!a.carpet) h(`مقارنة العينات الخمس بعد الاستبعاد (${L2(UE)})`); if (!a.carpet) tab(SAMPH, sampRows(a), [1.2, .8, 1, 1, 1, 1, 1], 36, 20);
+  if (a.av) { y -= 14; text(aovText(a), W - M, y, 19); y += 44; }
+  h('تحليل النتائج'); y += 12; findings(a).forEach(t => para(t, 21)); y += 20;
+  h('طريقة الحساب'); y += 12;
+  ['النمرة المتوسطة في كل نظام محسوبة من متوسط الوزن. SD وباقي المقاييس محسوبة من القراءات الفردية، بالقسمة على n - 1.',
+   'القراءات الشاذة: اختبار Generalized ESD ‏(Grubbs متكرر) عند مستوى معنوية 5%. المشكوك فيها: خارج 1.5 × IQR.',
+   'قرار الاستبعاد النهائي للمهندس، ويفضل أن يكون له سبب فني معروف مثل خطأ في الوزن أو الطول.'].forEach(t => para(t, 18));
+  pages.forEach((cv, i) => { c = cv.getContext('2d'); text(`صفحة ${i + 1} من ${pages.length}`, W / 2, H - 35, 18, 0, '#3d5a5f', 'center'); });
+  return pages;
+}
+// Minimal PDF: each A4 page is one JPEG picture, so Arabic looks the same on every device.
+function makePDF(pages) {
+  const enc = new TextEncoder(), parts = [], off = []; let len = 0;
+  const add = b => { if (typeof b === 'string') b = enc.encode(b); parts.push(b); len += b.length; };
+  const obj = (n, f) => { off[n] = len; add(n + ' 0 obj\n'); f(); add('\nendobj\n'); };
+  add('%PDF-1.4\n');
+  obj(1, () => add('<</Type/Catalog/Pages 2 0 R>>'));
+  obj(2, () => add(`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => 3 + i * 3 + ' 0 R').join(' ')}]>>`));
+  pages.forEach((cv, i) => {
+    const n = 3 + i * 3, s = atob(cv.toDataURL('image/jpeg', .9).split(',')[1]), img = Uint8Array.from(s, x => x.charCodeAt(0)), body = 'q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    obj(n, () => add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${n + 1} 0 R>>>>/Contents ${n + 2} 0 R>>`));
+    obj(n + 1, () => { add(`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`); add(img); add('\nendstream'); });
+    obj(n + 2, () => add(`<</Length ${body.length}>>\nstream\n${body}\nendstream`));
+  });
+  const x = len, n = off.length;
+  add(`xref\n0 ${n}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10, 0) + ' 00000 n \n').join('') + `trailer\n<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+/* ---------- events ---------- */
+let url;
+$('pdf').onclick = () => {
+  if (!A) return;
+  try {
+    const blob = makePDF(reportPages(A)), d = new Date(), l = $('link');
+    if (url) URL.revokeObjectURL(url);
+    l.href = url = URL.createObjectURL(blob);
+    l.download = `${A.carpet ? 'Carpet_Yarn' : 'Yarn_Count'}_Report_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}.pdf`;
+    l.textContent = 'تنزيل التقرير مرة تانية'; l.hidden = false; l.click();
+    $('msg').textContent = 'التقرير جاهز، هتلاقيه في التنزيلات. لو ما نزلش، اضغط «تنزيل التقرير مرة تانية».';
+  } catch (e) { $('msg').textContent = 'ما قدرتش أعمل التقرير: ' + e.message; }
+};
+function replaceAll(next) { prev = st; st = data[mode] = next; fill(); render(); $('undo').hidden = false; }
+$('demo').onclick = () => mode === 'carpet'
+  ? replaceAll({ ...blank(), len: '5', lot: 'مثال', w: Array.from({ length: N }, (_, i) => ['0.0101', '0.0099', '0.0102', '0.0100', '0.0098'][i] ?? '') })
+  : replaceAll({ ...blank(), len: FULL_LEN, lot: 'مثال', ov: {}, w: '1.98 2.01 1.99 2.02 2.00 2.03 2.00 1.97 2.01 2.02 1.99 1.96 2.00 2.31 2.01 2.02 2.04 2.00 1.99 2.03 1.97 2.00 1.98 2.01 1.99'.split(' ') });
+$('clear').onclick = () => replaceAll({ ...blank(), len: st.len, lu: st.lu });
+$('undo').onclick = () => { if (prev) { st = data[mode] = prev; prev = null; fill(); render(); } $('undo').hidden = true; };
+$('mode').onclick = e => {
+  const m = e.target.dataset.m;
+  if (!m || m === mode) return;
+  mode = m; st = data[m]; prev = null; $('undo').hidden = true; fill(); render();
+};
+$('lu').onclick = e => { if (e.target.dataset.l) { st.lu = e.target.dataset.l; fill(); render(); } };
+$('more').onclick = () => { st.n = Math.min(N, st.n + 5); fill(); render(); $('w' + (st.n - 5)).focus(); };
+$('len').oninput = e => { st.len = e.target.value; render(); };
+$('lot').oninput = e => { st.lot = e.target.value; render(); };
+$('grid').addEventListener('input', e => { const i = +e.target.id.slice(1); st.w[i] = e.target.value; st.ov = {}; render(); });
+$('grid').addEventListener('focusin', e => e.target.select?.());
+// Paste a column or block copied from Excel: values fill onward from this cell.
+$('grid').addEventListener('paste', e => {
+  const v = e.clipboardData.getData('text').trim().split(/[\s;]+/);
+  if (v.length < 2) return;
+  e.preventDefault(); const s = +e.target.id.slice(1); st.ov = {};
+  v.slice(0, N - s).forEach((x, k) => st.w[s + k] = x);
+  if (mode === 'carpet') st.n = Math.max(st.n, Math.min(N, Math.ceil((s + v.length) / 5) * 5)); fill(); render();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.type === 'checkbox') return;
+  e.preventDefault(); const f = [...document.querySelectorAll('#inp input')], n = f[f.indexOf(e.target) + 1]; n ? n.focus() : e.target.blur();
+});
+$('flags').addEventListener('change', e => { st.ov = { ...st.ov, [e.target.dataset.i]: e.target.checked }; render(); });
+$('chips').onclick = e => { if (e.target.dataset.u) { unit = +e.target.dataset.u; render(); } };
+$('chart').onclick = e => {
+  let b = null, bd = 900;
+  for (const h of hits) { const q = (h.x - e.offsetX) ** 2 + (h.y - e.offsetY) ** 2; if (q < bd) { bd = q; b = h; } }
+  if (b) $('tip').textContent = `${where(b.p.i)}: ${L2(b.p.w + ' g')} = ${L2(num(UNITS[unit].f(b.p.w, A.L)) + ' ' + UNITS[unit].en)}`;
+};
+addEventListener('resize', pageChart);
+fill(); render();
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});</script>
+</body>
+</html>
